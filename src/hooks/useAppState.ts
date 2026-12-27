@@ -4,7 +4,9 @@ import {
   DailyGoals,
   DayLog,
   DEFAULT_DAILY_GOALS,
+  DEFAULT_QUICK_EXTRAS,
   FontScale,
+  QuickExtraPreset,
   Recipe,
   RecipeCategory,
   ShoppingItem,
@@ -19,6 +21,7 @@ const STORAGE_KEYS = {
   dayLogs: 'frisch-und-stark:day-logs:v1',
   favorites: 'frisch-und-stark:favorites:v1',
   shoppingList: 'frisch-und-stark:shopping-list:v1',
+  quickExtras: 'frisch-und-stark:quick-extras:v1',
   fontScale: 'frisch-und-stark:font-scale:v1',
 };
 
@@ -29,6 +32,10 @@ export function useAppState() {
   const [shoppingList, setShoppingList] = useLocalStorage<ShoppingItem[]>(
     STORAGE_KEYS.shoppingList,
     []
+  );
+  const [quickExtras, setQuickExtras] = useLocalStorage<QuickExtraPreset[]>(
+    STORAGE_KEYS.quickExtras,
+    DEFAULT_QUICK_EXTRAS
   );
   const [fontScale, setFontScale] = useLocalStorage<FontScale>(STORAGE_KEYS.fontScale, 'normal');
 
@@ -192,6 +199,56 @@ export function useAppState() {
     [shoppingList, setShoppingList]
   );
 
+  const addQuickExtra = useCallback(
+    (preset: Omit<QuickExtraPreset, 'id'>) => {
+      const trimmed = preset.title.trim();
+      if (!trimmed) return;
+      const newPreset: QuickExtraPreset = {
+        id: `qe-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        title: trimmed,
+        category: preset.category,
+        calories: Math.max(0, Math.round(preset.calories)),
+        protein: Math.max(0, Math.round(preset.protein)),
+        fiber: Math.max(0, Math.round(preset.fiber)),
+      };
+      setQuickExtras((prev) => [...prev, newPreset]);
+    },
+    [setQuickExtras]
+  );
+
+  const updateQuickExtra = useCallback(
+    (id: string, next: Omit<QuickExtraPreset, 'id'>) => {
+      const trimmed = next.title.trim();
+      if (!trimmed) return;
+      setQuickExtras((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                title: trimmed,
+                category: next.category,
+                calories: Math.max(0, Math.round(next.calories)),
+                protein: Math.max(0, Math.round(next.protein)),
+                fiber: Math.max(0, Math.round(next.fiber)),
+              }
+            : item
+        )
+      );
+    },
+    [setQuickExtras]
+  );
+
+  const removeQuickExtra = useCallback(
+    (id: string) => {
+      setQuickExtras((prev) => prev.filter((item) => item.id !== id));
+    },
+    [setQuickExtras]
+  );
+
+  const resetQuickExtras = useCallback(() => {
+    setQuickExtras(DEFAULT_QUICK_EXTRAS);
+  }, [setQuickExtras]);
+
   const exportBackup = useCallback((): AppBackupData => {
     return {
       version: 1,
@@ -200,9 +257,10 @@ export function useAppState() {
       dayLogs,
       favorites,
       shoppingList,
+      quickExtras,
       fontScale,
     };
-  }, [goals, dayLogs, favorites, shoppingList, fontScale]);
+  }, [goals, dayLogs, favorites, shoppingList, quickExtras, fontScale]);
 
   const importBackup = useCallback(
     (raw: unknown): boolean => {
@@ -221,12 +279,28 @@ export function useAppState() {
       if (Array.isArray(data.shoppingList)) {
         setShoppingList(data.shoppingList);
       }
+      if (Array.isArray(data.quickExtras)) {
+        setQuickExtras(data.quickExtras);
+      }
       if (data.fontScale === 'normal' || data.fontScale === 'large') {
         setFontScale(data.fontScale);
       }
       return true;
     },
-    [setGoals, setDayLogs, setFavorites, setShoppingList, setFontScale]
+    [setGoals, setDayLogs, setFavorites, setShoppingList, setQuickExtras, setFontScale]
+  );
+
+  const addStandardShoppingItem = useCallback(
+    (name: string, amount: number, unit: string, category: SupermarketCategory) => {
+      const result = mergeIngredientsIntoShoppingList(
+        shoppingList,
+        [{ name, amount, unit, category }],
+        1
+      );
+      setShoppingList(result.nextList);
+      return result;
+    },
+    [shoppingList, setShoppingList]
   );
 
   const addCustomShoppingItem = useCallback(
@@ -296,10 +370,16 @@ export function useAppState() {
     shoppingList,
     addRecipeToShoppingList,
     addRecipesToShoppingList,
+    addStandardShoppingItem,
     addCustomShoppingItem,
     toggleShoppingItem,
     removeShoppingItem,
     clearCheckedShoppingItems,
+    quickExtras,
+    addQuickExtra,
+    updateQuickExtra,
+    removeQuickExtra,
+    resetQuickExtras,
     fontScale,
     setFontScale,
     exportBackup,

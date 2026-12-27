@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Droplets,
   Minus,
+  Pencil,
   Plus,
   PlusCircle,
   RotateCcw,
@@ -12,11 +13,13 @@ import {
   SlidersHorizontal,
   Trash2,
   Utensils,
+  X,
 } from 'lucide-react';
 import {
   DailyGoals,
   DayLog,
   DEFAULT_DAILY_GOALS,
+  QuickExtraPreset,
   RECIPE_CATEGORY_LABELS,
   RecipeCategory,
 } from '../types/recipe';
@@ -28,6 +31,7 @@ import {
   getLast7DateKeys,
   getTodayKey,
 } from '../utils/dates';
+import { FoodLookupField } from './FoodLookupField';
 
 interface DailyGoalViewProps {
   selectedDate: string;
@@ -35,6 +39,11 @@ interface DailyGoalViewProps {
   goals: DailyGoals;
   onUpdateGoals: (nextGoals: DailyGoals) => void;
   getDayLog: (dateKey: string) => DayLog;
+  quickExtras: QuickExtraPreset[];
+  onAddQuickExtra: (preset: Omit<QuickExtraPreset, 'id'>) => void;
+  onUpdateQuickExtra: (id: string, preset: Omit<QuickExtraPreset, 'id'>) => void;
+  onRemoveQuickExtra: (id: string) => void;
+  onResetQuickExtras: () => void;
   onLogCustomMeal: (
     entry: {
       title: string;
@@ -51,20 +60,6 @@ interface DailyGoalViewProps {
   onGoToDiscover: () => void;
   onOpenSettings: () => void;
 }
-
-const QUICK_ADD_PRESETS: Array<{
-  title: string;
-  category: RecipeCategory;
-  calories: number;
-  protein: number;
-  fiber: number;
-}> = [
-  { title: '1 Apfel', category: 'snack', calories: 80, protein: 0, fiber: 4 },
-  { title: '1 gekochtes Ei', category: 'snack', calories: 85, protein: 7, fiber: 0 },
-  { title: 'Becher Skyr natur (150 g)', category: 'snack', calories: 95, protein: 16, fiber: 0 },
-  { title: 'Handvoll Mandeln (20 g)', category: 'snack', calories: 120, protein: 4, fiber: 2 },
-  { title: 'Cappuccino mit Milch', category: 'snack', calories: 75, protein: 4, fiber: 0 },
-];
 
 interface ProgressRowProps {
   label: string;
@@ -126,6 +121,11 @@ export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
   goals,
   onUpdateGoals,
   getDayLog,
+  quickExtras,
+  onAddQuickExtra,
+  onUpdateQuickExtra,
+  onRemoveQuickExtra,
+  onResetQuickExtras,
   onLogCustomMeal,
   onRemoveMeal,
   onSetWaterGlasses,
@@ -136,6 +136,9 @@ export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
   const [editingGoals, setEditingGoals] = useState(false);
   const [draftGoals, setDraftGoals] = useState<DailyGoals>(goals);
   const [showCustomEntry, setShowCustomEntry] = useState(false);
+  const [managingExtras, setManagingExtras] = useState(false);
+  const [editingExtraId, setEditingExtraId] = useState<string | null>(null);
+  const [saveAsExtra, setSaveAsExtra] = useState(false);
   const [customTitle, setCustomTitle] = useState('');
   const [customCalories, setCustomCalories] = useState('');
   const [customProtein, setCustomProtein] = useState('');
@@ -191,24 +194,50 @@ export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
     onUpdateGoals(DEFAULT_DAILY_GOALS);
   };
 
-  const handleCustomSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customTitle.trim()) return;
-    onLogCustomMeal(
-      {
-        title: customTitle.trim(),
-        category: 'snack',
-        calories: Number(customCalories) || 0,
-        protein: Number(customProtein) || 0,
-        fiber: Number(customFiber) || 0,
-      },
-      selectedDate
-    );
+  const resetCustomForm = () => {
     setCustomTitle('');
     setCustomCalories('');
     setCustomProtein('');
     setCustomFiber('');
-    setShowCustomEntry(false);
+    setEditingExtraId(null);
+    setSaveAsExtra(false);
+  };
+
+  const handleStartEditExtra = (preset: QuickExtraPreset) => {
+    setEditingExtraId(preset.id);
+    setCustomTitle(preset.title);
+    setCustomCalories(String(preset.calories));
+    setCustomProtein(String(preset.protein));
+    setCustomFiber(String(preset.fiber));
+    setSaveAsExtra(true);
+    setShowCustomEntry(true);
+  };
+
+  const handleCustomSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customTitle.trim()) return;
+    const payload = {
+      title: customTitle.trim(),
+      category: 'snack' as RecipeCategory,
+      calories: Number(customCalories) || 0,
+      protein: Number(customProtein) || 0,
+      fiber: Number(customFiber) || 0,
+    };
+
+    if (editingExtraId) {
+      onUpdateQuickExtra(editingExtraId, payload);
+    } else {
+      onLogCustomMeal(payload, selectedDate);
+      if (saveAsExtra) {
+        onAddQuickExtra(payload);
+      }
+    }
+    resetCustomForm();
+    if (editingExtraId) {
+      setShowCustomEntry(true);
+    } else {
+      setShowCustomEntry(false);
+    }
   };
 
   const goPrevDay = () => {
@@ -568,80 +597,125 @@ export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
 
           {showCustomEntry && (
             <div className="mt-3 space-y-4 rounded-2xl border border-cream-300 bg-cream-50 p-4">
+              {/* 2-column compact 1-Tap Extras */}
               <div>
-                <p className="text-sm font-bold text-ink-900">Beliebte 1-Tap-Extras</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {QUICK_ADD_PRESETS.map((preset) => (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-bold text-ink-900">1-Tap-Extras</p>
+                  <div className="flex items-center gap-1.5">
+                    {managingExtras && (
+                      <button
+                        type="button"
+                        onClick={onResetQuickExtras}
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-sage-700 hover:bg-sage-100"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>Standard</span>
+                      </button>
+                    )}
                     <button
-                      key={preset.title}
                       type="button"
-                      onClick={() => onLogCustomMeal(preset, selectedDate)}
-                      className="min-h-[42px] rounded-xl border border-cream-300 bg-white px-3 py-1.5 text-left text-sm font-semibold text-ink-900 shadow-sm hover:border-sage-400 hover:bg-sage-50"
+                      onClick={() => {
+                        setManagingExtras((m) => !m);
+                        if (editingExtraId) resetCustomForm();
+                      }}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-cream-300 bg-white px-2.5 text-xs font-bold text-ink-700 hover:bg-sage-50"
                     >
-                      <span>+ {preset.title}</span>
-                      <span className="ml-1.5 text-xs text-ink-500">
-                        ({preset.calories} kcal{preset.protein > 0 ? `, ${preset.protein}g P` : ''})
-                      </span>
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>{managingExtras ? 'Fertig' : 'Bearbeiten'}</span>
                     </button>
+                  </div>
+                </div>
+
+                <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  {quickExtras.map((preset) => (
+                    <div
+                      key={preset.id}
+                      className="flex min-h-[54px] items-stretch overflow-hidden rounded-xl border border-cream-300 bg-white shadow-sm"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          managingExtras
+                            ? handleStartEditExtra(preset)
+                            : onLogCustomMeal(preset, selectedDate)
+                        }
+                        className="min-w-0 flex-1 px-2.5 py-2 text-left hover:bg-sage-50"
+                      >
+                        <div className="truncate text-sm font-bold leading-tight text-ink-900">
+                          {managingExtras ? preset.title : `+ ${preset.title}`}
+                        </div>
+                        <div className="mt-0.5 truncate text-[11px] font-medium text-ink-500">
+                          {preset.calories} kcal · {preset.protein}g P · {preset.fiber}g B
+                        </div>
+                      </button>
+
+                      {managingExtras && (
+                        <button
+                          type="button"
+                          onClick={() => onRemoveQuickExtra(preset.id)}
+                          aria-label={`${preset.title} löschen`}
+                          className="flex w-9 shrink-0 items-center justify-center border-l border-cream-200 text-ink-500 hover:bg-terracotta-50 hover:text-terracotta-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                   ))}
                 </div>
               </div>
 
+              {/* Hybrid Open Food Facts Lookup + Live Scaling Form */}
               <form onSubmit={handleCustomSubmit} className="space-y-3 border-t border-cream-300 pt-3">
-                <p className="text-sm font-bold text-ink-900">Eigenen Eintrag erfassen</p>
-                <input
-                  type="text"
-                  value={customTitle}
-                  onChange={(e) => setCustomTitle(e.target.value)}
-                  placeholder="z. B. Gemüsesuppe im Restaurant"
-                  aria-label="Name der Mahlzeit"
-                  className="min-h-[48px] w-full rounded-xl border border-cream-300 bg-white px-3.5 text-base text-ink-900 focus:border-sage-500 focus:outline-none"
-                />
-                <div className="grid grid-cols-3 gap-2">
-                  <label className="block">
-                    <span className="text-xs font-semibold text-ink-700">kcal</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={2500}
-                      value={customCalories}
-                      onChange={(e) => setCustomCalories(e.target.value)}
-                      placeholder="250"
-                      className="mt-1 min-h-[46px] w-full rounded-xl border border-cream-300 bg-white px-3 text-base font-semibold text-ink-900 focus:border-sage-500 focus:outline-none"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-xs font-semibold text-ink-700">Protein (g)</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={150}
-                      value={customProtein}
-                      onChange={(e) => setCustomProtein(e.target.value)}
-                      placeholder="15"
-                      className="mt-1 min-h-[46px] w-full rounded-xl border border-cream-300 bg-white px-3 text-base font-semibold text-ink-900 focus:border-sage-500 focus:outline-none"
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="text-xs font-semibold text-ink-700">Ballastst. (g)</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={60}
-                      value={customFiber}
-                      onChange={(e) => setCustomFiber(e.target.value)}
-                      placeholder="5"
-                      className="mt-1 min-h-[46px] w-full rounded-xl border border-cream-300 bg-white px-3 text-base font-semibold text-ink-900 focus:border-sage-500 focus:outline-none"
-                    />
-                  </label>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-bold text-ink-900">
+                    {editingExtraId
+                      ? '1-Tap-Extra bearbeiten'
+                      : 'Lebensmittel erfassen (Auto-Suche)'}
+                  </p>
+                  {editingExtraId && (
+                    <button
+                      type="button"
+                      onClick={resetCustomForm}
+                      aria-label="Bearbeitung abbrechen"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 hover:bg-cream-200"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
+
+                <FoodLookupField
+                  title={customTitle}
+                  calories={customCalories}
+                  protein={customProtein}
+                  fiber={customFiber}
+                  onChangeTitle={setCustomTitle}
+                  onChangeCalories={setCustomCalories}
+                  onChangeProtein={setCustomProtein}
+                  onChangeFiber={setCustomFiber}
+                />
+
+                {!editingExtraId && (
+                  <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-xl bg-white px-3 py-2 text-sm font-medium text-ink-900 border border-cream-200">
+                    <input
+                      type="checkbox"
+                      checked={saveAsExtra}
+                      onChange={(e) => setSaveAsExtra(e.target.checked)}
+                      className="h-5 w-5 rounded border-sage-400 text-sage-600 focus:ring-sage-500"
+                    />
+                    <span>Auch dauerhaft als 1-Tap-Extra speichern</span>
+                  </label>
+                )}
+
                 <button
                   type="submit"
                   disabled={!customTitle.trim()}
                   className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-sage-600 text-base font-bold text-white hover:bg-sage-700 disabled:opacity-45"
                 >
                   <Check className="h-5 w-5" />
-                  <span>Zum Tag hinzufügen</span>
+                  <span>
+                    {editingExtraId ? '1-Tap-Extra speichern' : 'Zum Tag hinzufügen'}
+                  </span>
                 </button>
               </form>
             </div>

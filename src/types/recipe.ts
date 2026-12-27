@@ -76,6 +76,23 @@ export interface LoggedMeal {
   isCustom?: boolean;
 }
 
+export interface QuickExtraPreset {
+  id: string;
+  title: string;
+  category: RecipeCategory;
+  calories: number;
+  protein: number;
+  fiber: number;
+}
+
+export const DEFAULT_QUICK_EXTRAS: QuickExtraPreset[] = [
+  { id: 'qe-apfel', title: '1 Apfel', category: 'snack', calories: 80, protein: 0, fiber: 4 },
+  { id: 'qe-ei', title: '1 gekochtes Ei', category: 'snack', calories: 85, protein: 7, fiber: 0 },
+  { id: 'qe-skyr', title: 'Skyr natur (150 g)', category: 'snack', calories: 95, protein: 16, fiber: 0 },
+  { id: 'qe-mandeln', title: 'Mandeln (20 g)', category: 'snack', calories: 120, protein: 4, fiber: 2 },
+  { id: 'qe-cappuccino', title: 'Cappuccino', category: 'snack', calories: 75, protein: 4, fiber: 0 },
+];
+
 export type FontScale = 'normal' | 'large';
 
 export interface AppBackupData {
@@ -85,6 +102,7 @@ export interface AppBackupData {
   dayLogs: Record<string, DayLog>;
   favorites: string[];
   shoppingList: ShoppingItem[];
+  quickExtras?: QuickExtraPreset[];
   fontScale: FontScale;
 }
 

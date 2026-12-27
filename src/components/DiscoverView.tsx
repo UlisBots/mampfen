@@ -16,7 +16,7 @@ interface DiscoverViewProps {
   favorites: string[];
   onToggleFavorite: (recipeId: string) => void;
   onSelectRecipe: (recipe: Recipe) => void;
-  onAddPlanToShopping: (recipes: Recipe[]) => void;
+  onAddPlanToShopping: (recipes: Recipe[], dayCount: number) => void;
   onOpenSettings: () => void;
 }
 

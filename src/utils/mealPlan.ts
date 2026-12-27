@@ -1,6 +1,8 @@
 import { DailyGoals, Recipe } from '../types/recipe';
+import { parseDateKey, toDateKey } from './dates';
 
 export interface SuggestedDayPlan {
+  dateKey?: string;
   breakfast: Recipe;
   lunch: Recipe;
   dinner: Recipe;
@@ -12,8 +14,21 @@ export interface SuggestedDayPlan {
   };
 }
 
-function pickRandom<T>(items: T[], excludeId?: string): T {
-  const pool = excludeId ? items.filter((item) => (item as { id?: string }).id !== excludeId) : items;
+export interface MultiDayPlan {
+  startDateKey: string;
+  days: SuggestedDayPlan[];
+  totals: {
+    calories: number;
+    protein: number;
+    fiber: number;
+  };
+}
+
+function pickRandom<T>(items: T[], excludeIds: string[] = []): T {
+  const pool =
+    excludeIds.length > 0
+      ? items.filter((item) => !excludeIds.includes((item as { id: string }).id))
+      : items;
   const list = pool.length > 0 ? pool : items;
   return list[Math.floor(Math.random() * list.length)];
 }
@@ -25,7 +40,8 @@ function pickRandom<T>(items: T[], excludeId?: string): T {
 export function generateDailySuggestion(
   recipes: Recipe[],
   goals: DailyGoals,
-  previousIds: string[] = []
+  previousIds: string[] = [],
+  dateKey?: string
 ): SuggestedDayPlan | null {
   const breakfasts = recipes.filter((r) => r.category === 'fruehstueck');
   const mains = recipes.filter((r) => r.category === 'hauptgericht');
@@ -38,11 +54,10 @@ export function generateDailySuggestion(
   let bestPlan: SuggestedDayPlan | null = null;
   let bestScore = Number.POSITIVE_INFINITY;
 
-  // Sample 80 random combinations and pick the closest match to goals while encouraging variety
   for (let i = 0; i < 80; i += 1) {
     const breakfast = pickRandom(breakfasts);
     const lunch = pickRandom(mains);
-    const dinner = pickRandom(mains, lunch.id);
+    const dinner = pickRandom(mains, [lunch.id]);
     const snack = pickRandom(snacks);
 
     const calories =
@@ -73,13 +88,14 @@ export function generateDailySuggestion(
 
     const selectedIds = [breakfast.id, lunch.id, dinner.id, snack.id];
     const repeatCount = selectedIds.filter((id) => previousIds.includes(id)).length;
-    const varietyPenalty = repeatCount * 0.25;
+    const varietyPenalty = repeatCount * 0.4;
 
     const score = calDiff * 1.3 + proteinPenalty + fiberPenalty + varietyPenalty;
 
     if (score < bestScore) {
       bestScore = score;
       bestPlan = {
+        dateKey,
         breakfast,
         lunch,
         dinner,
@@ -90,4 +106,58 @@ export function generateDailySuggestion(
   }
 
   return bestPlan;
+}
+
+export function generateMultiDayPlan(
+  recipes: Recipe[],
+  goals: DailyGoals,
+  startDateKey: string,
+  dayCount: 1 | 4 | 7,
+  avoidIds: string[] = []
+): MultiDayPlan {
+  const startDate = parseDateKey(startDateKey);
+  const days: SuggestedDayPlan[] = [];
+  const usedRecently: string[] = [...avoidIds];
+
+  for (let i = 0; i < dayCount; i += 1) {
+    const d = new Date(startDate);
+    d.setDate(d.getDate() + i);
+    const dateKey = toDateKey(d);
+    const day = generateDailySuggestion(recipes, goals, usedRecently.slice(-8), dateKey);
+    if (day) {
+      days.push(day);
+      usedRecently.push(day.breakfast.id, day.lunch.id, day.dinner.id, day.snack.id);
+    }
+  }
+
+  const totals = days.reduce(
+    (acc, d) => ({
+      calories: acc.calories + d.totals.calories,
+      protein: acc.protein + d.totals.protein,
+      fiber: acc.fiber + d.totals.fiber,
+    }),
+    { calories: 0, protein: 0, fiber: 0 }
+  );
+
+  return { startDateKey, days, totals };
+}
+
+export function sumMultiDayTotals(days: SuggestedDayPlan[]) {
+  return days.reduce(
+    (acc, d) => ({
+      calories: acc.calories + d.totals.calories,
+      protein: acc.protein + d.totals.protein,
+      fiber: acc.fiber + d.totals.fiber,
+    }),
+    { calories: 0, protein: 0, fiber: 0 }
+  );
+}
+
+export function formatPlanDayHeading(dateKey: string): string {
+  const date = parseDateKey(dateKey);
+  return date.toLocaleDateString('de-DE', {
+    weekday: 'short',
+    day: '2-digit',
+    month: '2-digit',
+  });
 }

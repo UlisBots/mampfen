@@ -31,10 +31,16 @@ export const App: React.FC = () => {
     shoppingList,
     addRecipeToShoppingList,
     addRecipesToShoppingList,
+    addStandardShoppingItem,
     addCustomShoppingItem,
     toggleShoppingItem,
     removeShoppingItem,
     clearCheckedShoppingItems,
+    quickExtras,
+    addQuickExtra,
+    updateQuickExtra,
+    removeQuickExtra,
+    resetQuickExtras,
     fontScale,
     setFontScale,
     exportBackup,
@@ -175,10 +181,11 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleAddPlanToShopping = (planRecipes: Recipe[]) => {
+  const handleAddPlanToShopping = (planRecipes: Recipe[], dayCount: number) => {
     const { addedCount, updatedCount } = addRecipesToShoppingList(planRecipes, 1);
+    const label = dayCount === 1 ? 'Tagesplan' : `${dayCount}-Tage-Plan`;
     showToast(
-      `Tagesplan übernommen: ${addedCount} neue Zutaten${
+      `${label} übernommen: ${addedCount} neue Zutaten${
         updatedCount > 0 ? `, ${updatedCount} Mengen erhöht` : ''
       }`
     );
@@ -227,6 +234,23 @@ export const App: React.FC = () => {
               showToast('Tagesziele gespeichert');
             }}
             getDayLog={getDayLog}
+            quickExtras={quickExtras}
+            onAddQuickExtra={(preset) => {
+              addQuickExtra(preset);
+              showToast(`1-Tap-Extra „${preset.title}“ gespeichert`);
+            }}
+            onUpdateQuickExtra={(id, preset) => {
+              updateQuickExtra(id, preset);
+              showToast(`1-Tap-Extra „${preset.title}“ aktualisiert`);
+            }}
+            onRemoveQuickExtra={(id) => {
+              removeQuickExtra(id);
+              showToast('1-Tap-Extra entfernt');
+            }}
+            onResetQuickExtras={() => {
+              resetQuickExtras();
+              showToast('Standard-Extras wiederhergestellt');
+            }}
             onLogCustomMeal={handleLogCustomMeal}
             onRemoveMeal={(dateKey, mealId) => {
               removeLoggedMeal(dateKey, mealId);
@@ -245,6 +269,14 @@ export const App: React.FC = () => {
             onClearChecked={() => {
               clearCheckedShoppingItems();
               showToast('Abgehakte Artikel gelöscht');
+            }}
+            onAddStandardItem={(name, amount, unit, category) => {
+              const { updatedCount } = addStandardShoppingItem(name, amount, unit, category);
+              showToast(
+                updatedCount > 0
+                  ? `Menge für „${name}“ erhöht`
+                  : `„${name}“ auf die Einkaufsliste gesetzt`
+              );
             }}
             onAddCustomItem={(name, category, amountText) => {
               addCustomShoppingItem(name, category, amountText);
