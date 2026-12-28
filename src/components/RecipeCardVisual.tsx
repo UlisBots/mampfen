@@ -58,26 +58,25 @@ export const RecipeCardVisual: React.FC<RecipeCardVisualProps> = ({
   return (
     <div
       className={`relative overflow-hidden ${style.bg} ${
-        compact ? 'h-28 px-4 py-3.5' : 'h-44 px-5 py-5'
+        compact ? 'h-24 px-4 py-3' : 'h-40 px-5 py-4'
       } flex flex-col justify-between border-b ${style.border}`}
     >
-      {/* Decorative soft background circles */}
       <div
         className={`pointer-events-none absolute -right-6 -top-6 rounded-full ${style.accentBg} ${
-          compact ? 'h-28 w-28' : 'h-40 w-40'
+          compact ? 'h-24 w-24' : 'h-36 w-36'
         }`}
         aria-hidden="true"
       />
       <div
         className={`pointer-events-none absolute right-14 -bottom-8 rounded-full ${style.accentBg} opacity-60 ${
-          compact ? 'h-16 w-16' : 'h-24 w-24'
+          compact ? 'h-14 w-14' : 'h-24 w-24'
         }`}
         aria-hidden="true"
       />
 
       <div className="relative z-10 flex items-start justify-between gap-2">
         <span
-          className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold ${style.badgeBg} ${style.badgeText}`}
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${style.badgeBg} ${style.badgeText}`}
         >
           {RECIPE_CATEGORY_LABELS[recipe.category]}
         </span>
@@ -85,16 +84,16 @@ export const RecipeCardVisual: React.FC<RecipeCardVisualProps> = ({
       </div>
 
       <div className="relative z-10 flex items-end justify-between">
-        <span className="inline-flex items-center rounded-full bg-white/90 px-3 py-1 text-sm font-semibold text-ink-900 shadow-sm">
+        <span className="inline-flex items-center rounded-full bg-surface/90 px-2.5 py-0.5 text-xs font-semibold text-ink-900 shadow-sm">
           {recipe.prepMinutes} Min.
         </span>
         <div
-          className={`flex items-center justify-center rounded-2xl bg-white/85 shadow-sm ${
-            compact ? 'h-12 w-12' : 'h-16 w-16'
+          className={`flex items-center justify-center rounded-2xl bg-surface/90 shadow-sm ${
+            compact ? 'h-10 w-10' : 'h-14 w-14'
           }`}
           aria-hidden="true"
         >
-          {renderIcon(recipe.icon, `${compact ? 'h-7 w-7' : 'h-9 w-9'} ${style.iconColor}`)}
+          {renderIcon(recipe.icon, `${compact ? 'h-5 w-5' : 'h-8 w-8'} ${style.iconColor}`)}
         </div>
       </div>
     </div>

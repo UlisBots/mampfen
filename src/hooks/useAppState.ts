@@ -1,6 +1,8 @@
 import { useCallback } from 'react';
 import {
   AppBackupData,
+  AppearanceMode,
+  ColorScheme,
   DailyGoals,
   DayLog,
   DEFAULT_DAILY_GOALS,
@@ -23,6 +25,8 @@ const STORAGE_KEYS = {
   shoppingList: 'frisch-und-stark:shopping-list:v1',
   quickExtras: 'frisch-und-stark:quick-extras:v1',
   fontScale: 'frisch-und-stark:font-scale:v1',
+  colorScheme: 'frisch-und-stark:color-scheme:v1',
+  appearanceMode: 'frisch-und-stark:appearance-mode:v1',
 };
 
 export function useAppState() {
@@ -38,6 +42,14 @@ export function useAppState() {
     DEFAULT_QUICK_EXTRAS
   );
   const [fontScale, setFontScale] = useLocalStorage<FontScale>(STORAGE_KEYS.fontScale, 'normal');
+  const [colorScheme, setColorScheme] = useLocalStorage<ColorScheme>(
+    STORAGE_KEYS.colorScheme,
+    'sage'
+  );
+  const [appearanceMode, setAppearanceMode] = useLocalStorage<AppearanceMode>(
+    STORAGE_KEYS.appearanceMode,
+    'light'
+  );
 
   const getDayLog = useCallback(
     (dateKey: string): DayLog => {
@@ -259,8 +271,10 @@ export function useAppState() {
       shoppingList,
       quickExtras,
       fontScale,
+      colorScheme,
+      appearanceMode,
     };
-  }, [goals, dayLogs, favorites, shoppingList, quickExtras, fontScale]);
+  }, [goals, dayLogs, favorites, shoppingList, quickExtras, fontScale, colorScheme, appearanceMode]);
 
   const importBackup = useCallback(
     (raw: unknown): boolean => {
@@ -285,9 +299,32 @@ export function useAppState() {
       if (data.fontScale === 'normal' || data.fontScale === 'large') {
         setFontScale(data.fontScale);
       }
+      if (
+        data.colorScheme === 'sage' ||
+        data.colorScheme === 'sand' ||
+        data.colorScheme === 'slate'
+      ) {
+        setColorScheme(data.colorScheme);
+      }
+      if (
+        data.appearanceMode === 'light' ||
+        data.appearanceMode === 'dark' ||
+        data.appearanceMode === 'system'
+      ) {
+        setAppearanceMode(data.appearanceMode);
+      }
       return true;
     },
-    [setGoals, setDayLogs, setFavorites, setShoppingList, setQuickExtras, setFontScale]
+    [
+      setGoals,
+      setDayLogs,
+      setFavorites,
+      setShoppingList,
+      setQuickExtras,
+      setFontScale,
+      setColorScheme,
+      setAppearanceMode,
+    ]
   );
 
   const addStandardShoppingItem = useCallback(
@@ -382,6 +419,10 @@ export function useAppState() {
     resetQuickExtras,
     fontScale,
     setFontScale,
+    colorScheme,
+    setColorScheme,
+    appearanceMode,
+    setAppearanceMode,
     exportBackup,
     importBackup,
   };

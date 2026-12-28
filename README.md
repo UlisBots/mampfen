@@ -1,6 +1,6 @@
 # Frisch & Stark – Protein- & Ballaststoffküche
 
-Mobile-first Web-App (PWA) mit React, TypeScript, Vite und Tailwind CSS zur Unterstützung einer gesunden, protein- und ballaststoffreichen Alltagsküche (konzipiert für eine einfache, kontrastreiche Smartphone-Bedienung im 1-Personen-Haushalt).
+Mobile-first Web-App (PWA) mit React, TypeScript, Vite und Tailwind CSS zur Unterstützung einer gesunden, protein- und ballaststoffreichen Alltagsküche – reduziert, kontrastreich und optimiert für die Smartphone-Nutzung.
 
 **Live-App (GitHub Pages):** https://ulisbots.github.io/mampfen/
 
@@ -8,25 +8,24 @@ Mobile-first Web-App (PWA) mit React, TypeScript, Vite und Tailwind CSS zur Unte
 
 ## Funktionen
 
-- **Entdecken & 1/4/7-Tage-Planer:**
-  - 50 kuratierte, nährwertgeprüfte Rezepte (12 Frühstücke, 26 frische Hauptgerichte, 12 Snacks) mit Suche nach Titel/Zutat, Kategorie- & Favoritenfilter, Zubereitungszeit-Filter (10/20/30 Min.) und Sortierung nach Protein, Ballaststoffen, Zeit oder Kalorien.
-  - Ausklappbarer **1 / 4 / 7-Tage-Planer mit Startdatum** passend zu den persönlichen Zielen, mit Tausch-Funktion pro Tag und 1-Tap-Übernahme aller benötigten Zutaten auf die Einkaufsliste.
-- **Rezeptdetails & Kochmodus:**
-  - Portionsrechner (1–4 Portionen, Default: 1) mit dynamischer Mengen-Umrechnung, Favoriten-Herz und Vorkoch-Tipps.
-  - 1-Tap-Buttons **„Heute gegessen“** und **„Auf Einkaufsliste“**.
-  - Schritt-für-Schritt-Kochmodus mit großer Schrift, aufklappbarer Zutatenliste, automatischem **Koch-Timer** (erkennt Minutenangaben in den Schritten) und **Screen Wake Lock**.
-- **Tagesziel, 7-Tage-Verlauf & 1-Tap-Extras:**
-  - Fortschrittsbalken für Protein, Ballaststoffe und Kalorien (Standard: 110 g Protein, 35 g Ballaststoffe, 1.600 kcal; frei editierbar) plus **Trink-Tracker** (Gläser Wasser) und **7-Tage-Übersicht**.
-  - Kompakte, **2-spaltige 1-Tap-Extras** zum schnellen Eintragen – selbstständig erweiterbar, bearbeitbar, löschbar und auf Standards zurücksetzbar.
+- **Tagesziel (`Ziel` – Start-Tab):**
+  - Kompakter Header mit Tageswechsel und **4 einheitlichen Fortschrittsbalken** direkt im Blickfeld: Protein, Ballaststoffe, Kalorien und **Wasser** (mit `− / + 1 Glas` direkt am Balken).
+  - **7-Tage-Übersicht** zum schnellen Blättern zwischen den letzten 7 Tagen.
+- **Mahlzeiten (`Essen`):**
+  - Kompakte **2-spaltige 1-Tap-Schnelleingabe** mit mehrzeiligen Produktnamen – selbstständig erweiterbar, bearbeitbar, löschbar und auf Standards zurücksetzbar.
   - **Hybride Nährwert-Suche (Offline + Open Food Facts API):** Sofortige Offline-Treffer für 28 häufige Grundlebensmittel sowie Live-Abfrage bei Open Food Facts inklusive **Live-Umrechnung** auf die eingegebene Menge (g/ml).
-- **Einkaufsliste:**
+  - Tagesprotokoll aller erfassten Mahlzeiten mit Direktlink zum jeweiligen Rezept.
+- **Rezepte entdecken (`Rezepte`) & Kochmodus:**
+  - 50 kuratierte, nährwertgeprüfte Rezepte (12 Frühstücke, 26 Hauptgerichte, 12 Snacks) direkt über die Suche erreichbar.
+  - Filter-Reihenfolge `Favoriten → Frühstück → Hauptgericht → Snack → Alle` mit **Smart Default** (öffnet bei vorhandenen Favoriten direkt auf *Favoriten*, bei Neukunden ohne Favoriten auf *Alle*).
+  - Ausklappbarer **1 / 4 / 7-Tage-Planer mit Startdatum** inkl. Tausch-Funktion pro Tag und 1-Tap-Übernahme auf die Einkaufsliste.
+  - Rezeptdetail mit Portionsrechner (1–4), Vorkoch-Tipps sowie **Schritt-für-Schritt-Kochmodus** mit großer Schrift, automatischem **Koch-Timer** und **Screen Wake Lock**.
+- **Einkaufsliste (`Einkauf`):**
   - Gruppiert nach 5 Supermarkt-Kategorien mit automatischer Mengensummierung und Checkbox-Abhaken.
-  - Einklappbare **2-spaltige Schnell-Auswahl aus 30 Standardprodukten** per 1-Tap.
-  - Freie Erfassung individueller Artikel und gesammeltes Löschen abgehakter Einträge.
-- **Offline, Barrierefreiheit & Datenschutz:**
-  - Vollwertige Offline-PWA (`vite-plugin-pwa`, Web-App-Manifest, Service Worker) für iPhone & Android.
-  - Umschaltbare Schriftgröße (**Normal `A`** / **Extra groß `A+`**) und lokale **JSON-Datensicherung** (Export & Import).
-  - Alle persönlichen Daten bleiben ausschließlich lokal im Browser (`localStorage`).
+  - Einklappbare **2-spaltige Schnell-Auswahl aus 30 Standardprodukten** per 1-Tap sowie manuelle Artikelerfassung.
+- **Einstellungen (`Mehr`):**
+  - **3 reduzierte, gedeckte Farbschemas** ohne Signalfarben (*Salbei & Stein*, *Sand & Espresso*, *Schiefer & Nebel*).
+  - Unabhängiger **Darstellungsmodus** (*Hell / Dunkel / System*), Schriftgröße (**Normal `A`** / **Extra groß `A+`**), editierbare Tagesziele, PWA-Installationshilfe und lokale **JSON-Datensicherung** (Export & Import).
 
 ---
 
@@ -34,17 +33,18 @@ Mobile-first Web-App (PWA) mit React, TypeScript, Vite und Tailwind CSS zur Unte
 
 ```mermaid
 flowchart TD
-    subgraph UI["UI-Schicht (React + Tailwind CSS)"]
-        App["App.tsx (Navigation, History, Toast)"]
-        Discover["DiscoverView & DailySuggestionCard (1/4/7-Tage-Planer)"]
-        Detail["RecipeDetailView & CookingModeView (Timer + Wake Lock)"]
-        Daily["DailyGoalView & FoodLookupField (1-Tap-Extras + Live-Suche)"]
+    subgraph UI["UI-Schicht (5 Tabs · React + Tailwind CSS)"]
+        App["App.tsx (5-Tab-Routing, Theme/Dark-Mode, History, Toast)"]
+        Daily["DailyGoalView (Start-Tab: 4 Fortschrittsbalken + 7-Tage-Verlauf)"]
+        Meals["MealsView & FoodLookupField (1-Tap-Extras + Live-Suche + Protokoll)"]
+        Discover["DiscoverView & DailySuggestionCard (Suche, Smart-Favoriten, 1/4/7-Tage-Planer)"]
+        Detail["RecipeDetailView & CookingModeView (Portionsrechner, Timer, Wake Lock)"]
         Shop["ShoppingListView (Kategorien + 30 Standards)"]
-        Settings["SettingsModal (A/A+, PWA-Hilfe, Backup)"]
+        Settings["SettingsView (3 Farbschemas, Dark Mode, A/A+, Ziele, Backup)"]
     end
 
     subgraph State["Zustand & Persistenz (Hooks)"]
-        AppState["useAppState (Ziele, Tageslogs, Favoriten, Extras, Liste)"]
+        AppState["useAppState (Ziele, Logs, Favoriten, Extras, Liste, Theme)"]
         Storage["useLocalStorage"]
         WakeLock["useWakeLock"]
     end
@@ -62,9 +62,10 @@ flowchart TD
         BrowserAPI["Screen Wake Lock & Web Audio API"]
     end
 
+    App --> Daily
+    App --> Meals
     App --> Discover
     App --> Detail
-    App --> Daily
     App --> Shop
     App --> Settings
 
@@ -72,13 +73,13 @@ flowchart TD
     AppState --> Storage
     Storage --> LS
 
+    Meals --> Standards
+    Meals --> Utils
     Discover --> Recipes
     Discover --> Utils
     Detail --> Utils
     Detail --> WakeLock
     WakeLock --> BrowserAPI
-    Daily --> Utils
-    Daily --> Standards
     Shop --> Standards
     Shop --> Utils
 
@@ -97,15 +98,16 @@ flowchart TD
 ├── public/                       # PWA-App-Icons (SVG & PNG)
 ├── src/
 │   ├── components/
-│   │   ├── BottomNav.tsx
+│   │   ├── BottomNav.tsx         # 5-Tab-Leiste (Ziel · Essen · Rezepte · Einkauf · Mehr)
 │   │   ├── CookingModeView.tsx
 │   │   ├── DailyGoalView.tsx
 │   │   ├── DailySuggestionCard.tsx
 │   │   ├── DiscoverView.tsx
 │   │   ├── FoodLookupField.tsx
+│   │   ├── MealsView.tsx
 │   │   ├── RecipeCardVisual.tsx
 │   │   ├── RecipeDetailView.tsx
-│   │   ├── SettingsModal.tsx
+│   │   ├── SettingsView.tsx
 │   │   ├── ShoppingListView.tsx
 │   │   └── Toast.tsx
 │   ├── data/
@@ -127,7 +129,7 @@ flowchart TD
 │   │   ├── recipeVisuals.ts
 │   │   └── timer.ts
 │   ├── App.tsx
-│   ├── index.css
+│   ├── index.css                 # CSS-Variablen für 3 Farbschemas × Light/Dark Mode
 │   └── main.tsx
 ├── index.html
 ├── tailwind.config.js

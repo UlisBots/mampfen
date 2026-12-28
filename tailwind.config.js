@@ -4,38 +4,33 @@ export default {
   theme: {
     extend: {
       colors: {
-        cream: {
-          50: '#FDFCFA',
-          100: '#FAF8F4',
-          200: '#F2EDE4',
-          300: '#E5DDD0',
+        canvas: 'rgb(var(--c-canvas) / <alpha-value>)',
+        surface: 'rgb(var(--c-surface) / <alpha-value>)',
+        subtle: 'rgb(var(--c-subtle) / <alpha-value>)',
+        line: 'rgb(var(--c-line) / <alpha-value>)',
+        accent: {
+          DEFAULT: 'rgb(var(--c-accent) / <alpha-value>)',
+          hover: 'rgb(var(--c-accent-hover) / <alpha-value>)',
+          soft: 'rgb(var(--c-accent-soft) / <alpha-value>)',
+          text: 'rgb(var(--c-accent-text) / <alpha-value>)',
+          contrast: 'rgb(var(--c-accent-contrast) / <alpha-value>)',
         },
-        sage: {
-          50: '#F3F7F4',
-          100: '#E3ECE5',
-          200: '#C6D9CB',
-          300: '#9EBBA6',
-          400: '#769A80',
-          500: '#5B7A63',
-          600: '#47624E',
-          700: '#374D3D',
-          800: '#2A3B2F',
+        warm: {
+          DEFAULT: 'rgb(var(--c-warm) / <alpha-value>)',
+          soft: 'rgb(var(--c-warm-soft) / <alpha-value>)',
         },
-        terracotta: {
-          50: '#FDF5F0',
-          100: '#F9E6DB',
-          500: '#C96D45',
-          600: '#A85634',
+        water: {
+          DEFAULT: 'rgb(var(--c-water) / <alpha-value>)',
+          soft: 'rgb(var(--c-water-soft) / <alpha-value>)',
         },
-        ochre: {
-          50: '#FDF9EC',
-          100: '#F8EECD',
-          600: '#9A6E1C',
+        clay: {
+          DEFAULT: 'rgb(var(--c-clay) / <alpha-value>)',
+          soft: 'rgb(var(--c-clay-soft) / <alpha-value>)',
         },
         ink: {
-          900: '#232A25',
-          700: '#3D4840',
-          500: '#5C6960',
+          900: 'rgb(var(--c-ink-900) / <alpha-value>)',
+          700: 'rgb(var(--c-ink-700) / <alpha-value>)',
+          500: 'rgb(var(--c-ink-500) / <alpha-value>)',
         },
       },
       fontFamily: {
@@ -51,8 +46,8 @@ export default {
         ],
       },
       boxShadow: {
-        soft: '0 2px 12px rgba(35, 42, 37, 0.06)',
-        card: '0 4px 16px rgba(35, 42, 37, 0.08)',
+        soft: '0 1px 8px rgb(0 0 0 / 0.05)',
+        card: '0 4px 18px rgb(0 0 0 / 0.07)',
       },
     },
   },

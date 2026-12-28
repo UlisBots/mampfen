@@ -39,7 +39,6 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
 
   const localResults = searchLocalFoods(title);
 
-  // Apply live scaling whenever selected food or amount changes
   useEffect(() => {
     if (!selectedFood) return;
     const numeric = Number(amount.replace(',', '.'));
@@ -82,11 +81,13 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
       const results = await searchOpenFoodFacts(q);
       setOnlineResults(results);
       if (results.length === 0) {
-        setOnlineError('Kein passender Treffer in Open Food Facts gefunden – Werte können frei eingegeben werden.');
+        setOnlineError(
+          'Kein passender Treffer in Open Food Facts gefunden – Werte können frei eingegeben werden.'
+        );
       }
     } catch {
       setOnlineError(
-        'Open Food Facts ist gerade nicht erreichbar oder du bist offline. Nutze einfach die lokalen Vorschläge oder gib die Werte direkt ein.'
+        'Open Food Facts ist gerade nicht erreichbar oder du bist offline. Nutze die lokalen Vorschläge oder gib die Werte direkt ein.'
       );
     } finally {
       setIsSearchingOnline(false);
@@ -94,11 +95,12 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
   };
 
   const showSuggestions =
-    !selectedFood && title.trim().length >= 2 && (localResults.length > 0 || onlineResults.length > 0);
+    !selectedFood &&
+    title.trim().length >= 2 &&
+    (localResults.length > 0 || onlineResults.length > 0);
 
   return (
     <div className="space-y-3">
-      {/* Product Name & Search Button */}
       <div>
         <div className="flex gap-2">
           <div className="relative flex-1">
@@ -109,7 +111,7 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
               onChange={(e) => handleTitleInput(e.target.value)}
               placeholder={titlePlaceholder}
               aria-label="Produktname suchen oder eingeben"
-              className="min-h-[48px] w-full rounded-xl border border-cream-300 bg-white pl-9 pr-3 text-base text-ink-900 focus:border-sage-500 focus:outline-none"
+              className="min-h-[46px] w-full rounded-xl border border-line bg-subtle/40 pl-9 pr-3 text-sm text-ink-900 placeholder:text-ink-500 focus:border-accent focus:outline-none"
             />
           </div>
 
@@ -118,7 +120,7 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
             onClick={() => void handleSearchOnline()}
             disabled={isSearchingOnline || title.trim().length < 2}
             aria-label="Nährwerte über Open Food Facts suchen"
-            className="inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl border border-sage-400 bg-sage-50 px-3 text-sm font-bold text-sage-800 hover:bg-sage-100 disabled:opacity-50"
+            className="inline-flex min-h-[46px] shrink-0 items-center gap-1.5 rounded-xl border border-accent/50 bg-accent-soft px-3 text-xs font-bold text-accent-text hover:bg-accent-soft/80 disabled:opacity-50"
           >
             {isSearchingOnline ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -129,30 +131,30 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
           </button>
         </div>
 
-        <p className="mt-1 text-xs text-ink-500">
-          Lokale Basiswerte erscheinen sofort · „Suchen“ fragt Open Food Facts live ab.
+        <p className="mt-1 text-[11px] text-ink-500">
+          Offline-Basiswerte sofort · „Suchen“ fragt Open Food Facts live ab.
         </p>
       </div>
 
-      {/* Autocomplete Suggestions */}
       {showSuggestions && (
-        <div className="max-h-56 overflow-y-auto rounded-xl border border-sage-200 bg-white shadow-soft">
+        <div className="max-h-56 overflow-y-auto rounded-xl border border-line bg-surface shadow-soft">
           {localResults.length > 0 && (
             <div>
-              <div className="bg-sage-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-sage-700">
+              <div className="bg-accent-soft px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-accent-text">
                 Sofort-Treffer (offline)
               </div>
-              <ul className="divide-y divide-cream-200">
+              <ul className="divide-y divide-line">
                 {localResults.map((item) => (
                   <li key={item.id}>
                     <button
                       type="button"
                       onClick={() => handleSelectFood(item)}
-                      className="flex min-h-[46px] w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-sage-50/70"
+                      className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-subtle/60"
                     >
                       <span className="text-sm font-semibold text-ink-900">{item.name}</span>
-                      <span className="shrink-0 text-xs text-ink-500">
-                        {item.caloriesPer100} kcal · {item.proteinPer100}g P / 100{item.defaultUnit}
+                      <span className="shrink-0 text-xs text-ink-500 tabular-nums">
+                        {item.caloriesPer100} kcal · {item.proteinPer100}g P / 100
+                        {item.defaultUnit}
                       </span>
                     </button>
                   </li>
@@ -163,16 +165,16 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
 
           {onlineResults.length > 0 && (
             <div>
-              <div className="bg-ochre-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-ochre-600">
+              <div className="bg-warm-soft px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-warm">
                 Open Food Facts
               </div>
-              <ul className="divide-y divide-cream-200">
+              <ul className="divide-y divide-line">
                 {onlineResults.map((item) => (
                   <li key={item.id}>
                     <button
                       type="button"
                       onClick={() => handleSelectFood(item)}
-                      className="flex min-h-[46px] w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-ochre-50/70"
+                      className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-subtle/60"
                     >
                       <div className="min-w-0">
                         <div className="truncate text-sm font-semibold text-ink-900">
@@ -182,7 +184,7 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
                           <div className="truncate text-xs text-ink-500">{item.brand}</div>
                         )}
                       </div>
-                      <span className="shrink-0 text-xs text-ink-500">
+                      <span className="shrink-0 text-xs text-ink-500 tabular-nums">
                         {item.caloriesPer100} kcal · {item.proteinPer100}g P
                       </span>
                     </button>
@@ -195,22 +197,19 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
       )}
 
       {onlineError && hasSearchedOnline && !selectedFood && (
-        <p className="rounded-xl bg-ochre-50 px-3 py-2 text-xs font-medium text-ochre-600">
+        <p className="rounded-xl bg-warm-soft px-3 py-2 text-xs font-medium text-warm">
           {onlineError}
         </p>
       )}
 
-      {/* Live Amount Scaling Bar when a product was selected */}
       {selectedFood && (
-        <div className="rounded-xl border border-sage-300 bg-sage-50/80 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-sage-800">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>
-                Basis: {selectedFood.caloriesPer100} kcal · {selectedFood.proteinPer100} g P ·{' '}
-                {selectedFood.fiberPer100} g B pro 100 {selectedFood.defaultUnit}
-              </span>
-            </div>
+        <div className="rounded-xl border border-accent/40 bg-accent-soft/75 p-3">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-accent-text">
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              Basis: {selectedFood.caloriesPer100} kcal · {selectedFood.proteinPer100} g P ·{' '}
+              {selectedFood.fiberPer100} g B pro 100 {selectedFood.defaultUnit}
+            </span>
           </div>
 
           <div className="mt-2 flex items-center gap-2">
@@ -225,14 +224,13 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
               step={1}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className="min-h-[44px] w-28 rounded-xl border border-sage-400 bg-white px-3 text-base font-bold text-ink-900 focus:outline-none"
+              className="min-h-[42px] w-28 rounded-xl border border-accent/60 bg-surface px-3 text-base font-bold text-ink-900 focus:outline-none"
             />
             <span className="text-sm font-bold text-ink-700">{selectedFood.defaultUnit}</span>
           </div>
         </div>
       )}
 
-      {/* Editable Final Values */}
       <div className="grid grid-cols-3 gap-2">
         <label className="block">
           <span className="text-xs font-semibold text-ink-700">kcal</span>
@@ -243,7 +241,7 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
             value={calories}
             onChange={(e) => onChangeCalories(e.target.value)}
             placeholder="0"
-            className="mt-1 min-h-[46px] w-full rounded-xl border border-cream-300 bg-white px-3 text-base font-semibold text-ink-900 focus:border-sage-500 focus:outline-none"
+            className="mt-1 min-h-[44px] w-full rounded-xl border border-line bg-subtle/40 px-3 text-sm font-semibold text-ink-900 focus:border-accent focus:outline-none"
           />
         </label>
         <label className="block">
@@ -255,7 +253,7 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
             value={protein}
             onChange={(e) => onChangeProtein(e.target.value)}
             placeholder="0"
-            className="mt-1 min-h-[46px] w-full rounded-xl border border-cream-300 bg-white px-3 text-base font-semibold text-ink-900 focus:border-sage-500 focus:outline-none"
+            className="mt-1 min-h-[44px] w-full rounded-xl border border-line bg-subtle/40 px-3 text-sm font-semibold text-ink-900 focus:border-accent focus:outline-none"
           />
         </label>
         <label className="block">
@@ -267,7 +265,7 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
             value={fiber}
             onChange={(e) => onChangeFiber(e.target.value)}
             placeholder="0"
-            className="mt-1 min-h-[46px] w-full rounded-xl border border-cream-300 bg-white px-3 text-base font-semibold text-ink-900 focus:border-sage-500 focus:outline-none"
+            className="mt-1 min-h-[44px] w-full rounded-xl border border-line bg-subtle/40 px-3 text-sm font-semibold text-ink-900 focus:border-accent focus:outline-none"
           />
         </label>
       </div>

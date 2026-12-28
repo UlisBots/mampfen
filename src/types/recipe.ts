@@ -104,6 +104,8 @@ export interface AppBackupData {
   shoppingList: ShoppingItem[];
   quickExtras?: QuickExtraPreset[];
   fontScale: FontScale;
+  colorScheme?: ColorScheme;
+  appearanceMode?: AppearanceMode;
 }
 
 export interface DayLog {
@@ -122,9 +124,12 @@ export interface ShoppingItem {
   custom?: boolean;
 }
 
-export type ActiveTab = 'discover' | 'daily' | 'shopping';
+export type ActiveTab = 'daily' | 'meals' | 'discover' | 'shopping' | 'settings';
 
-export type DiscoverCategoryFilter = 'alle' | RecipeCategory | 'favoriten';
+export type ColorScheme = 'sage' | 'sand' | 'slate';
+export type AppearanceMode = 'light' | 'dark' | 'system';
+
+export type DiscoverCategoryFilter = 'favoriten' | RecipeCategory | 'alle';
 export type MaxTimeFilter = 'alle' | 10 | 20 | 30;
 export type SortOption = 'protein' | 'fiber' | 'time' | 'calories';
 

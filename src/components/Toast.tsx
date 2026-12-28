@@ -14,8 +14,8 @@ export const Toast: React.FC<ToastProps> = ({ message }) => {
       aria-live="polite"
       className="fixed bottom-24 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2"
     >
-      <div className="flex items-center gap-3 rounded-2xl bg-sage-800 px-4 py-3.5 text-base font-medium text-white shadow-lg">
-        <CheckCircle2 className="h-6 w-6 shrink-0 text-sage-200" />
+      <div className="flex items-center gap-3 rounded-2xl border border-line bg-ink-900 px-4 py-3 text-sm font-medium text-canvas shadow-lg">
+        <CheckCircle2 className="h-5 w-5 shrink-0 text-accent" />
         <span>{message}</span>
       </div>
     </div>

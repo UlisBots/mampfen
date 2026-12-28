@@ -96,39 +96,38 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
   if (plan.days.length === 0) return null;
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-sage-200 bg-white shadow-soft">
+    <section className="overflow-hidden rounded-3xl border border-line bg-surface shadow-soft">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className="flex min-h-[60px] w-full items-center justify-between gap-3 bg-sage-50/80 px-4 py-3.5 text-left transition-colors hover:bg-sage-100/70"
+        className="flex min-h-[56px] w-full items-center justify-between gap-3 bg-accent-soft/75 px-4 py-3 text-left transition-colors hover:bg-accent-soft"
       >
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sage-600 text-white">
-            <Sparkles className="h-5 w-5" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-contrast">
+            <Sparkles className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-base font-bold text-sage-800">
-              {dayCount === 1 ? 'Tagesplan-Idee für heute' : `${dayCount}-Tage-Planer & Einkauf`}
+            <div className="text-sm font-bold text-accent-text">
+              {dayCount === 1 ? 'Tagesplan-Idee & Einkauf' : `${dayCount}-Tage-Planer & Einkauf`}
             </div>
-            <div className="text-sm text-ink-700">
+            <div className="text-xs text-ink-700 tabular-nums">
               Ø {avgDaily.protein} g Protein · {avgDaily.fiber} g Ballastst. ·{' '}
               {avgDaily.calories.toLocaleString('de-DE')} kcal/Tag
             </div>
           </div>
         </div>
         {expanded ? (
-          <ChevronUp className="h-5 w-5 shrink-0 text-sage-700" />
+          <ChevronUp className="h-5 w-5 shrink-0 text-accent-text" />
         ) : (
-          <ChevronDown className="h-5 w-5 shrink-0 text-sage-700" />
+          <ChevronDown className="h-5 w-5 shrink-0 text-accent-text" />
         )}
       </button>
 
       {expanded && (
         <div className="space-y-4 p-4">
-          {/* Controls: 1 / 4 / 7 days & Start Date */}
-          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-cream-200 bg-cream-50 p-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-line bg-subtle/50 p-3 sm:grid-cols-2">
             <div>
-              <div className="mb-1.5 text-xs font-bold uppercase tracking-wide text-sage-700">
+              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500">
                 Planungszeitraum
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -139,10 +138,10 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
                       key={count}
                       type="button"
                       onClick={() => handleChangeDayCount(count)}
-                      className={`min-h-[44px] rounded-xl px-2 text-sm font-bold transition-colors ${
+                      className={`min-h-[42px] rounded-xl px-2 text-xs font-bold transition-colors ${
                         active
-                          ? 'bg-sage-600 text-white shadow-sm'
-                          : 'border border-cream-300 bg-white text-ink-900 hover:bg-sage-50'
+                          ? 'bg-accent text-accent-contrast shadow-sm'
+                          : 'border border-line bg-surface text-ink-900 hover:bg-accent-soft'
                       }`}
                     >
                       {count === 1 ? '1 Tag' : `${count} Tage`}
@@ -153,7 +152,7 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
             </div>
 
             <label className="block">
-              <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-sage-700">
+              <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500">
                 <Calendar className="h-3.5 w-3.5" />
                 <span>Ab Datum</span>
               </div>
@@ -162,17 +161,11 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
                 value={startDateKey}
                 onChange={(e) => handleChangeStartDate(e.target.value)}
                 aria-label="Startdatum für die Planung"
-                className="min-h-[44px] w-full rounded-xl border border-cream-300 bg-white px-3 text-base font-semibold text-ink-900 focus:border-sage-500 focus:outline-none"
+                className="min-h-[42px] w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink-900 focus:border-accent focus:outline-none"
               />
             </label>
           </div>
 
-          <p className="text-sm text-ink-700">
-            Passend zu deinem Tagesziel ({goals.protein} g Protein, {goals.fiber} g Ballaststoffe,{' '}
-            {goals.calories.toLocaleString('de-DE')} kcal) für 1 Person zusammengestellt:
-          </p>
-
-          {/* Planned Days */}
           <div className="space-y-3">
             {plan.days.map((day, idx) => {
               const slots: Array<{ label: string; recipe: Recipe }> = [
@@ -184,14 +177,14 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
               return (
                 <div
                   key={`${day.dateKey}-${idx}`}
-                  className="overflow-hidden rounded-2xl border border-cream-200 bg-cream-50/60"
+                  className="overflow-hidden rounded-2xl border border-line bg-subtle/35"
                 >
-                  <div className="flex items-center justify-between gap-2 border-b border-cream-200 bg-white px-3.5 py-2.5">
+                  <div className="flex items-center justify-between gap-2 border-b border-line bg-surface px-3.5 py-2">
                     <div>
-                      <span className="text-base font-bold text-ink-900">
+                      <span className="text-sm font-bold text-ink-900">
                         {day.dateKey ? formatPlanDayHeading(day.dateKey) : `Tag ${idx + 1}`}
                       </span>
-                      <span className="ml-2 text-xs font-semibold text-sage-700">
+                      <span className="ml-2 text-xs font-semibold text-accent-text tabular-nums">
                         {day.totals.protein}g P · {day.totals.fiber}g B ·{' '}
                         {day.totals.calories.toLocaleString('de-DE')} kcal
                       </span>
@@ -201,32 +194,32 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
                         type="button"
                         onClick={() => handleRerollDay(idx)}
                         aria-label={`Tag ${idx + 1} neu kombinieren`}
-                        className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-cream-300 bg-cream-50 px-2.5 text-xs font-bold text-ink-700 hover:bg-sage-50 hover:text-sage-800"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border border-line bg-subtle/60 px-2.5 text-xs font-bold text-ink-700 hover:bg-accent-soft hover:text-accent-text"
                       >
-                        <RefreshCw className="h-3.5 w-3.5" />
+                        <RefreshCw className="h-3 w-3" />
                         <span>Tauschen</span>
                       </button>
                     )}
                   </div>
 
-                  <ul className="divide-y divide-cream-200">
+                  <ul className="divide-y divide-line">
                     {slots.map(({ label, recipe }) => (
                       <li key={`${idx}-${label}`}>
                         <button
                           type="button"
                           onClick={() => onSelectRecipe(recipe)}
-                          className="flex min-h-[50px] w-full items-center justify-between gap-3 px-3.5 py-2 text-left hover:bg-sage-50/70"
+                          className="flex min-h-[48px] w-full items-center justify-between gap-3 px-3.5 py-2 text-left hover:bg-accent-soft/50"
                         >
                           <div className="min-w-0">
-                            <div className="text-[11px] font-bold uppercase tracking-wide text-sage-700">
+                            <div className="text-[10px] font-bold uppercase tracking-wide text-ink-500">
                               {label}
                             </div>
-                            <div className="text-base font-semibold leading-snug text-ink-900">
+                            <div className="text-sm font-semibold leading-snug text-ink-900">
                               {recipe.title}
                             </div>
                           </div>
-                          <div className="shrink-0 text-right text-xs font-semibold text-ink-700">
-                            <div className="text-sage-800">{recipe.nutrition.protein} g P</div>
+                          <div className="shrink-0 text-right text-xs font-semibold text-ink-700 tabular-nums">
+                            <div className="text-accent-text">{recipe.nutrition.protein} g P</div>
                             <div>{recipe.nutrition.calories} kcal</div>
                           </div>
                         </button>
@@ -238,12 +231,11 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
             })}
           </div>
 
-          {/* Actions */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
               onClick={handleRerollAll}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-cream-300 bg-cream-50 px-4 text-base font-bold text-ink-900 hover:bg-cream-200"
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-line bg-subtle/60 px-4 text-sm font-bold text-ink-900 hover:bg-subtle"
             >
               <RefreshCw className="h-4 w-4" />
               <span>{dayCount === 1 ? 'Neu kombinieren' : 'Alle neu planen'}</span>
@@ -252,13 +244,11 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
             <button
               type="button"
               onClick={handleAddWholePlanToShopping}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-sage-600 px-4 text-base font-bold text-white hover:bg-sage-700"
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-accent px-4 text-sm font-bold text-accent-contrast hover:bg-accent-hover"
             >
               <ShoppingBasket className="h-4 w-4" />
               <span>
-                {dayCount === 1
-                  ? 'Tag auf Einkaufsliste'
-                  : `Alle ${dayCount} Tage einkaufen`}
+                {dayCount === 1 ? 'Tag auf Einkaufsliste' : `Alle ${dayCount} Tage einkaufen`}
               </span>
             </button>
           </div>

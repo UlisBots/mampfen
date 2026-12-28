@@ -2,16 +2,153 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =========================================================
+   3 Reduzierte Farbschemas (ohne Signalfarben) + Dark Mode
+   Alle Werte als RGB-Triplets für Tailwind-Opacity-Support
+   ========================================================= */
+
+:root,
+:root[data-theme='sage'][data-mode='light'] {
+  --c-canvas: 247 246 242;        /* #F7F6F2 Leinen */
+  --c-surface: 255 255 255;       /* #FFFFFF */
+  --c-subtle: 239 236 229;        /* #EFECE5 */
+  --c-line: 224 220 211;          /* #E0DCD3 */
+  --c-accent: 77 107 87;          /* #4D6B57 Salbei */
+  --c-accent-hover: 62 88 71;     /* #3E5847 */
+  --c-accent-soft: 235 241 237;   /* #EBF1ED */
+  --c-accent-text: 52 76 60;      /* #344C3C */
+  --c-accent-contrast: 255 255 255;
+  --c-warm: 138 108 58;           /* #8A6C3A Gedämpftes Ocker */
+  --c-warm-soft: 247 242 232;     /* #F7F2E8 */
+  --c-water: 67 104 122;          /* #43687A Gedämpftes Petrol */
+  --c-water-soft: 235 242 246;    /* #EBF2F6 */
+  --c-clay: 162 93 70;            /* #A25D46 Gedämpftes Terrakotta */
+  --c-clay-soft: 249 239 235;     /* #F9EFEB */
+  --c-ink-900: 31 36 33;          /* #1F2421 */
+  --c-ink-700: 66 75 69;          /* #424B45 */
+  --c-ink-500: 103 114 107;       /* #67726B */
+}
+
+:root[data-theme='sage'][data-mode='dark'] {
+  --c-canvas: 20 23 21;           /* #141715 */
+  --c-surface: 28 32 29;          /* #1C201D */
+  --c-subtle: 37 42 38;           /* #252A26 */
+  --c-line: 51 58 53;             /* #333A35 */
+  --c-accent: 132 168 144;        /* #84A890 */
+  --c-accent-hover: 151 184 162;  /* #97B8A2 */
+  --c-accent-soft: 33 46 38;      /* #212E26 */
+  --c-accent-text: 184 212 193;   /* #B8D4C1 */
+  --c-accent-contrast: 19 25 21;
+  --c-warm: 199 167 114;          /* #C7A772 */
+  --c-warm-soft: 44 38 28;        /* #2C261C */
+  --c-water: 127 169 191;         /* #7FA9BF */
+  --c-water-soft: 27 40 48;       /* #1B2830 */
+  --c-clay: 204 134 110;          /* #CC866E */
+  --c-clay-soft: 48 33 28;        /* #30211C */
+  --c-ink-900: 236 239 235;       /* #ECEFEB */
+  --c-ink-700: 192 200 194;       /* #C0C8C2 */
+  --c-ink-500: 145 156 148;       /* #919C94 */
+}
+
+:root[data-theme='sand'][data-mode='light'] {
+  --c-canvas: 248 245 240;        /* #F8F5F0 Alabaster */
+  --c-surface: 255 255 255;       /* #FFFFFF */
+  --c-subtle: 239 233 223;        /* #EFE9DF */
+  --c-line: 225 216 203;          /* #E1D8CB */
+  --c-accent: 111 90 70;          /* #6F5A46 Espresso-Taupe */
+  --c-accent-hover: 91 73 56;     /* #5B4938 */
+  --c-accent-soft: 242 235 227;   /* #F2EBE3 */
+  --c-accent-text: 84 67 51;      /* #544333 */
+  --c-accent-contrast: 255 255 255;
+  --c-warm: 140 112 66;           /* #8C7042 */
+  --c-warm-soft: 247 241 231;     /* #F7F1E7 */
+  --c-water: 78 103 116;          /* #4E6774 */
+  --c-water-soft: 236 241 244;    /* #ECF1F4 */
+  --c-clay: 156 92 71;            /* #9C5C47 */
+  --c-clay-soft: 248 238 234;     /* #F8EEEA */
+  --c-ink-900: 38 33 29;          /* #26211D */
+  --c-ink-700: 79 70 62;          /* #4F463E */
+  --c-ink-500: 116 105 95;        /* #74695F */
+}
+
+:root[data-theme='sand'][data-mode='dark'] {
+  --c-canvas: 23 20 18;           /* #171412 */
+  --c-surface: 33 29 26;          /* #211D1A */
+  --c-subtle: 43 37 33;           /* #2B2521 */
+  --c-line: 59 51 45;             /* #3B332D */
+  --c-accent: 184 156 128;        /* #B89C80 */
+  --c-accent-hover: 201 176 151;  /* #C9B097 */
+  --c-accent-soft: 47 39 32;      /* #2F2720 */
+  --c-accent-text: 217 196 175;   /* #D9C4AF */
+  --c-accent-contrast: 26 21 17;
+  --c-warm: 202 172 122;          /* #CAAC7A */
+  --c-warm-soft: 46 39 29;        /* #2E271D */
+  --c-water: 136 164 179;         /* #88A4B3 */
+  --c-water-soft: 30 39 44;       /* #1E272C */
+  --c-clay: 201 132 108;          /* #C9846C */
+  --c-clay-soft: 50 34 28;        /* #32221C */
+  --c-ink-900: 242 236 229;       /* #F2ECE5 */
+  --c-ink-700: 201 191 181;       /* #C9BFB5 */
+  --c-ink-500: 156 144 133;       /* #9C9085 */
+}
+
+:root[data-theme='slate'][data-mode='light'] {
+  --c-canvas: 244 246 248;        /* #F4F6F8 Nebel */
+  --c-surface: 255 255 255;       /* #FFFFFF */
+  --c-subtle: 233 237 241;        /* #E9EDF1 */
+  --c-line: 216 223 230;          /* #D8DFE6 */
+  --c-accent: 72 93 114;          /* #485D72 Schiefer */
+  --c-accent-hover: 57 75 94;     /* #394B5E */
+  --c-accent-soft: 232 238 244;   /* #E8EEF4 */
+  --c-accent-text: 50 67 84;      /* #324354 */
+  --c-accent-contrast: 255 255 255;
+  --c-warm: 128 111 77;           /* #806F4D */
+  --c-warm-soft: 245 242 235;     /* #F5F2EB */
+  --c-water: 64 108 130;          /* #406C82 */
+  --c-water-soft: 233 242 247;    /* #E9F2F7 */
+  --c-clay: 154 94 87;            /* #9A5E57 */
+  --c-clay-soft: 247 238 237;     /* #F7EEED */
+  --c-ink-900: 29 35 42;          /* #1D232A */
+  --c-ink-700: 66 76 87;          /* #424C57 */
+  --c-ink-500: 101 113 125;       /* #65717D */
+}
+
+:root[data-theme='slate'][data-mode='dark'] {
+  --c-canvas: 19 22 26;           /* #13161A */
+  --c-surface: 27 31 37;          /* #1B1F25 */
+  --c-subtle: 36 41 49;           /* #242931 */
+  --c-line: 51 58 69;             /* #333A45 */
+  --c-accent: 138 166 194;        /* #8AA6C2 */
+  --c-accent-hover: 160 184 209;  /* #A0B8D1 */
+  --c-accent-soft: 32 42 52;      /* #202A34 */
+  --c-accent-text: 191 210 229;   /* #BFD2E5 */
+  --c-accent-contrast: 18 23 29;
+  --c-warm: 189 170 132;          /* #BDAA84 */
+  --c-warm-soft: 42 38 30;        /* #2A261E */
+  --c-water: 122 169 194;         /* #7AA9C2 */
+  --c-water-soft: 27 40 49;       /* #1B2831 */
+  --c-clay: 198 132 124;          /* #C6847C */
+  --c-clay-soft: 48 33 32;        /* #302120 */
+  --c-ink-900: 235 240 245;       /* #EBF0F5 */
+  --c-ink-700: 189 198 209;       /* #BDC6D1 */
+  --c-ink-500: 141 153 166;       /* #8D99A6 */
+}
+
 @layer base {
   html {
     font-size: 16px;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  html[data-mode='dark'] {
+    color-scheme: dark;
   }
 
   body {
-    background-color: #FAF8F4;
-    color: #232A25;
+    background-color: rgb(var(--c-canvas));
+    color: rgb(var(--c-ink-900));
     font-size: 1rem;
     line-height: 1.55;
     padding-bottom: env(safe-area-inset-bottom);

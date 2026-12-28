@@ -48,88 +48,93 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
   };
 
   return (
-    <div className="space-y-5 pb-28">
+    <div className="space-y-4 pb-28">
       {/* Top Action Bar */}
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl border border-cream-300 bg-white px-4 text-base font-semibold text-ink-900 shadow-soft hover:bg-cream-50"
+          className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-line bg-surface px-4 text-sm font-semibold text-ink-900 shadow-soft hover:bg-subtle"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <ArrowLeft className="h-4 w-4" />
           <span>Zurück</span>
         </button>
 
         <button
           type="button"
           onClick={onToggleFavorite}
-          className={`inline-flex min-h-[48px] items-center gap-2 rounded-2xl border px-4 text-base font-semibold shadow-soft transition-colors ${
+          className={`inline-flex min-h-[46px] items-center gap-2 rounded-2xl border px-4 text-sm font-semibold shadow-soft transition-colors ${
             isFavorite
-              ? 'border-terracotta-500 bg-terracotta-50 text-terracotta-600'
-              : 'border-cream-300 bg-white text-ink-900 hover:bg-cream-50'
+              ? 'border-clay bg-clay-soft text-clay'
+              : 'border-line bg-surface text-ink-900 hover:bg-subtle'
           }`}
         >
-          <Heart
-            className={`h-5 w-5 ${
-              isFavorite ? 'fill-terracotta-500 text-terracotta-500' : 'text-ink-500'
-            }`}
-          />
+          <Heart className={`h-4 w-4 ${isFavorite ? 'fill-clay text-clay' : 'text-ink-500'}`} />
           <span>{isFavorite ? 'Gespeichert' : 'Merken'}</span>
         </button>
       </div>
 
       {/* Hero Card */}
-      <article className="overflow-hidden rounded-3xl border border-cream-300 bg-white shadow-card">
+      <article className="overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
         <RecipeCardVisual recipe={recipe} compact={false} />
 
-        <div className="space-y-5 p-5">
+        <div className="space-y-4 p-5">
           <div>
-            <h1 className="text-2xl font-bold leading-snug text-ink-900">{recipe.title}</h1>
-            <p className="mt-1.5 text-lg text-ink-700 leading-relaxed">{recipe.subtitle}</p>
+            <h1 className="text-xl font-bold leading-snug text-ink-900">{recipe.title}</h1>
+            <p className="mt-1 text-base text-ink-700 leading-relaxed">{recipe.subtitle}</p>
           </div>
 
           {recipe.mealPrepTip && (
-            <div className="flex items-start gap-3 rounded-2xl border border-sage-200 bg-sage-50 p-4">
-              <CalendarClock className="mt-0.5 h-6 w-6 shrink-0 text-sage-700" />
+            <div className="flex items-start gap-3 rounded-2xl border border-line bg-accent-soft/80 p-3.5">
+              <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-accent-text" />
               <div>
-                <div className="text-sm font-bold text-sage-800">Vorkoch-Tipp</div>
-                <p className="mt-0.5 text-base text-sage-800">{recipe.mealPrepTip}</p>
+                <div className="text-xs font-bold uppercase tracking-wide text-accent-text">
+                  Vorkoch-Tipp
+                </div>
+                <p className="mt-0.5 text-sm text-ink-900">{recipe.mealPrepTip}</p>
               </div>
             </div>
           )}
 
           {/* Nutrition per Serving */}
           <div>
-            <h2 className="mb-2.5 text-base font-bold text-ink-900">Nährwerte pro Portion</h2>
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-2xl bg-sage-50 p-3 text-center">
-                <div className="text-xl font-bold text-sage-800">{recipe.nutrition.protein} g</div>
-                <div className="text-sm font-semibold text-sage-700">Protein</div>
+            <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-500">
+              Nährwerte pro Portion
+            </h2>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-2xl bg-accent-soft p-3 text-center">
+                <div className="text-lg font-bold text-accent-text tabular-nums">
+                  {recipe.nutrition.protein} g
+                </div>
+                <div className="text-xs font-semibold text-accent-text/80">Protein</div>
               </div>
-              <div className="rounded-2xl bg-ochre-50 p-3 text-center">
-                <div className="text-xl font-bold text-ochre-600">{recipe.nutrition.fiber} g</div>
-                <div className="text-sm font-semibold text-ochre-600">Ballaststoffe</div>
+              <div className="rounded-2xl bg-warm-soft p-3 text-center">
+                <div className="text-lg font-bold text-warm tabular-nums">
+                  {recipe.nutrition.fiber} g
+                </div>
+                <div className="text-xs font-semibold text-warm/80">Ballaststoffe</div>
               </div>
-              <div className="rounded-2xl bg-cream-100 p-3 text-center">
-                <div className="text-xl font-bold text-ink-900">{recipe.nutrition.calories}</div>
-                <div className="text-sm font-semibold text-ink-700">kcal</div>
+              <div className="rounded-2xl bg-subtle/75 p-3 text-center">
+                <div className="text-lg font-bold text-ink-900 tabular-nums">
+                  {recipe.nutrition.calories}
+                </div>
+                <div className="text-xs font-semibold text-ink-700">kcal</div>
               </div>
             </div>
-            <p className="mt-2 text-center text-sm text-ink-500">
-              Außerdem pro Portion: {recipe.nutrition.carbs} g Kohlenhydrate · {recipe.nutrition.fat} g
-              Fett
+            <p className="mt-2 text-center text-xs text-ink-500">
+              Kohlenhydrate: {recipe.nutrition.carbs} g · Fett: {recipe.nutrition.fat} g
             </p>
           </div>
 
           {/* Servings Selector (1–4) */}
-          <div className="rounded-2xl border border-cream-300 bg-cream-50 p-4">
+          <div className="rounded-2xl border border-line bg-subtle/40 p-3.5">
             <div className="flex items-center justify-between">
-              <span className="text-base font-bold text-ink-900">Portionen wählen</span>
-              <span className="text-sm font-medium text-ink-700">
+              <span className="text-sm font-bold text-ink-900">Portionen</span>
+              <span className="text-xs font-medium text-ink-500">
                 {servings === 1 ? '1 Portion' : `${servings} Portionen`}
               </span>
             </div>
-            <div className="mt-3 grid grid-cols-4 gap-2">
+            <div className="mt-2.5 grid grid-cols-4 gap-2">
               {[1, 2, 3, 4].map((count) => {
                 const active = servings === count;
                 return (
@@ -137,10 +142,10 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
                     key={count}
                     type="button"
                     onClick={() => setServings(count)}
-                    className={`min-h-[50px] rounded-xl text-lg font-bold transition-colors ${
+                    className={`min-h-[46px] rounded-xl text-base font-bold transition-colors ${
                       active
-                        ? 'bg-sage-600 text-white shadow-sm'
-                        : 'border border-cream-300 bg-white text-ink-900 hover:bg-sage-50'
+                        ? 'bg-accent text-accent-contrast shadow-sm'
+                        : 'border border-line bg-surface text-ink-900 hover:bg-accent-soft'
                     }`}
                   >
                     {count}
@@ -151,13 +156,13 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
           </div>
 
           {/* Primary 1-Tap Action Buttons */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <button
               type="button"
               onClick={handleLog}
-              className="flex min-h-[56px] items-center justify-center gap-2.5 rounded-2xl bg-sage-600 px-5 py-3.5 text-base font-bold text-white shadow-soft transition-colors hover:bg-sage-700 active:scale-[0.99]"
+              className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-accent px-4 py-3 text-sm font-bold text-accent-contrast shadow-soft transition-colors hover:bg-accent-hover active:scale-[0.99]"
             >
-              {justLogged ? <Check className="h-5 w-5" /> : <Utensils className="h-5 w-5" />}
+              {justLogged ? <Check className="h-4 w-4" /> : <Utensils className="h-4 w-4" />}
               <span>
                 {justLogged
                   ? 'Im Tagesziel eingetragen!'
@@ -168,35 +173,33 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
             <button
               type="button"
               onClick={handleShopping}
-              className="flex min-h-[56px] items-center justify-center gap-2.5 rounded-2xl border-2 border-sage-600 bg-white px-5 py-3.5 text-base font-bold text-sage-700 transition-colors hover:bg-sage-50 active:scale-[0.99]"
+              className="flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 border-accent bg-surface px-4 py-3 text-sm font-bold text-accent-text transition-colors hover:bg-accent-soft active:scale-[0.99]"
             >
               {justAddedShopping ? (
-                <Check className="h-5 w-5" />
+                <Check className="h-4 w-4" />
               ) : (
-                <ShoppingBasket className="h-5 w-5" />
+                <ShoppingBasket className="h-4 w-4" />
               )}
-              <span>
-                {justAddedShopping ? 'Auf Einkaufsliste!' : 'Auf Einkaufsliste'}
-              </span>
+              <span>{justAddedShopping ? 'Auf Einkaufsliste!' : 'Auf Einkaufsliste'}</span>
             </button>
           </div>
         </div>
       </article>
 
       {/* Ingredients Card */}
-      <section className="rounded-3xl border border-cream-300 bg-white p-5 shadow-soft">
+      <section className="rounded-3xl border border-line bg-surface p-5 shadow-soft">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-xl font-bold text-ink-900">Zutaten</h2>
-          <span className="text-sm font-semibold text-sage-700">
+          <h2 className="text-lg font-bold text-ink-900">Zutaten</h2>
+          <span className="text-xs font-semibold text-accent-text">
             für {servings} {servings === 1 ? 'Portion' : 'Portionen'}
           </span>
         </div>
 
-        <ul className="mt-4 divide-y divide-cream-200">
+        <ul className="mt-3 divide-y divide-line">
           {recipe.ingredients.map((ing, idx) => (
-            <li key={`${ing.name}-${idx}`} className="flex items-baseline justify-between gap-4 py-3">
-              <span className="text-base font-medium text-ink-900">{ing.name}</span>
-              <span className="shrink-0 rounded-lg bg-cream-100 px-2.5 py-1 text-base font-bold text-sage-800">
+            <li key={`${ing.name}-${idx}`} className="flex items-baseline justify-between gap-4 py-2.5">
+              <span className="text-sm font-medium text-ink-900">{ing.name}</span>
+              <span className="shrink-0 rounded-lg bg-subtle px-2.5 py-0.5 text-sm font-bold text-accent-text tabular-nums">
                 {formatAmount(ing.amount * servings, ing.unit)}
               </span>
             </li>
@@ -205,32 +208,32 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
       </section>
 
       {/* Cooking Mode CTA & Step Overview */}
-      <section className="rounded-3xl border border-cream-300 bg-white p-5 shadow-soft">
+      <section className="rounded-3xl border border-line bg-surface p-5 shadow-soft">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-xl font-bold text-ink-900">Zubereitung</h2>
-            <p className="text-sm text-ink-700">
-              {recipe.steps.length} einfache Schritte · ca. {recipe.prepMinutes} Minuten
+            <h2 className="text-lg font-bold text-ink-900">Zubereitung</h2>
+            <p className="text-xs text-ink-500">
+              {recipe.steps.length} Schritte · ca. {recipe.prepMinutes} Minuten
             </p>
           </div>
 
           <button
             type="button"
             onClick={() => onStartCooking(servings)}
-            className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-terracotta-500 px-5 py-3 text-base font-bold text-white shadow-soft transition-colors hover:bg-terracotta-600"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-clay px-5 py-2.5 text-sm font-bold text-white shadow-soft transition-opacity hover:opacity-90"
           >
-            <ChefHat className="h-5 w-5" />
+            <ChefHat className="h-4 w-4" />
             <span>Kochmodus starten</span>
           </button>
         </div>
 
-        <ol className="mt-5 space-y-4">
+        <ol className="mt-4 space-y-3.5">
           {recipe.steps.map((step, index) => (
-            <li key={index} className="flex gap-3.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sage-100 text-base font-bold text-sage-800">
+            <li key={index} className="flex gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-bold text-accent-text">
                 {index + 1}
               </span>
-              <p className="pt-0.5 text-base leading-relaxed text-ink-900">{step}</p>
+              <p className="pt-0.5 text-sm leading-relaxed text-ink-900">{step}</p>
             </li>
           ))}
         </ol>

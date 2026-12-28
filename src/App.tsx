@@ -3,19 +3,32 @@ import { BottomNav } from './components/BottomNav';
 import { CookingModeView } from './components/CookingModeView';
 import { DailyGoalView } from './components/DailyGoalView';
 import { DiscoverView } from './components/DiscoverView';
+import { MealsView } from './components/MealsView';
 import { RecipeDetailView } from './components/RecipeDetailView';
-import { SettingsModal } from './components/SettingsModal';
+import { SettingsView } from './components/SettingsView';
 import { ShoppingListView } from './components/ShoppingListView';
 import { Toast } from './components/Toast';
 import { RECIPES } from './data/recipes';
 import { useAppState } from './hooks/useAppState';
-import { ActiveTab, Recipe, RecipeCategory } from './types/recipe';
+import { ActiveTab, ColorScheme, Recipe, RecipeCategory } from './types/recipe';
 import { getTodayKey } from './utils/dates';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
+
+const THEME_META_COLORS: Record<ColorScheme, { light: string; dark: string }> = {
+  sage: { light: '#F7F6F2', dark: '#141715' },
+  sand: { light: '#F8F5F0', dark: '#171412' },
+  slate: { light: '#F4F6F8', dark: '#13161A' },
+};
+
+const SCHEME_LABELS: Record<ColorScheme, string> = {
+  sage: 'Salbei & Stein',
+  sand: 'Sand & Espresso',
+  slate: 'Schiefer & Nebel',
+};
 
 export const App: React.FC = () => {
   const {
@@ -43,17 +56,21 @@ export const App: React.FC = () => {
     resetQuickExtras,
     fontScale,
     setFontScale,
+    colorScheme,
+    setColorScheme,
+    appearanceMode,
+    setAppearanceMode,
     exportBackup,
     importBackup,
   } = useAppState();
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('discover');
+  // Tagesziel is the central start tab
+  const [activeTab, setActiveTab] = useState<ActiveTab>('daily');
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayKey());
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
   const [cookingState, setCookingState] = useState<{ recipe: Recipe; servings: number } | null>(
     null
   );
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [installPromptEvent, setInstallPromptEvent] = useState<BeforeInstallPromptEvent | null>(
     null
   );
@@ -70,10 +87,35 @@ export const App: React.FC = () => {
     }, 2800);
   }, []);
 
-  // Apply accessible font scale preference to root HTML element
+  // Apply accessible font scale preference
   useEffect(() => {
     document.documentElement.style.fontSize = fontScale === 'large' ? '18px' : '16px';
   }, [fontScale]);
+
+  // Apply reduced color scheme & light/dark/system mode
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const applyTheme = () => {
+      const resolvedMode: 'light' | 'dark' =
+        appearanceMode === 'system' ? (mediaQuery.matches ? 'dark' : 'light') : appearanceMode;
+
+      document.documentElement.dataset.theme = colorScheme;
+      document.documentElement.dataset.mode = resolvedMode;
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', THEME_META_COLORS[colorScheme][resolvedMode]);
+      }
+    };
+
+    applyTheme();
+    if (appearanceMode === 'system') {
+      mediaQuery.addEventListener('change', applyTheme);
+      return () => mediaQuery.removeEventListener('change', applyTheme);
+    }
+    return undefined;
+  }, [colorScheme, appearanceMode]);
 
   // Listen for native PWA install prompt
   useEffect(() => {
@@ -150,7 +192,7 @@ export const App: React.FC = () => {
   };
 
   const handleLogRecipe = (recipe: Recipe, servings: number) => {
-    const targetDate = activeTab === 'daily' ? selectedDate : getTodayKey();
+    const targetDate = activeTab === 'daily' || activeTab === 'meals' ? selectedDate : getTodayKey();
     logRecipeMeal(recipe, servings, targetDate);
     const proteinTotal = Math.round(recipe.nutrition.protein * servings);
     showToast(`Eingetragen: ${recipe.title} (+${proteinTotal} g Protein)`);
@@ -202,8 +244,8 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-cream-100 text-ink-900">
-      <main className="mx-auto max-w-2xl px-4 pt-4">
+    <div className="min-h-screen bg-canvas text-ink-900 transition-colors duration-200">
+      <main className="mx-auto max-w-2xl px-4 pt-3.5">
         {selectedRecipe ? (
           <RecipeDetailView
             recipe={selectedRecipe}
@@ -214,25 +256,20 @@ export const App: React.FC = () => {
             onAddToShoppingList={(servings) => handleAddToShopping(selectedRecipe, servings)}
             onStartCooking={(servings) => handleStartCooking(selectedRecipe, servings)}
           />
-        ) : activeTab === 'discover' ? (
-          <DiscoverView
-            recipes={RECIPES}
-            goals={goals}
-            favorites={favorites}
-            onToggleFavorite={toggleFavorite}
-            onSelectRecipe={handleSelectRecipe}
-            onAddPlanToShopping={handleAddPlanToShopping}
-            onOpenSettings={() => setSettingsOpen(true)}
-          />
         ) : activeTab === 'daily' ? (
           <DailyGoalView
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
             goals={goals}
-            onUpdateGoals={(next) => {
-              updateGoals(next);
-              showToast('Tagesziele gespeichert');
-            }}
+            getDayLog={getDayLog}
+            onSetWaterGlasses={setWaterGlasses}
+            onGoToMeals={() => handleSelectTab('meals')}
+            onGoToDiscover={() => handleSelectTab('discover')}
+          />
+        ) : activeTab === 'meals' ? (
+          <MealsView
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
             getDayLog={getDayLog}
             quickExtras={quickExtras}
             onAddQuickExtra={(preset) => {
@@ -256,12 +293,19 @@ export const App: React.FC = () => {
               removeLoggedMeal(dateKey, mealId);
               showToast('Mahlzeit entfernt');
             }}
-            onSetWaterGlasses={setWaterGlasses}
             onOpenRecipeById={handleOpenRecipeById}
             onGoToDiscover={() => handleSelectTab('discover')}
-            onOpenSettings={() => setSettingsOpen(true)}
           />
-        ) : (
+        ) : activeTab === 'discover' ? (
+          <DiscoverView
+            recipes={RECIPES}
+            goals={goals}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
+            onSelectRecipe={handleSelectRecipe}
+            onAddPlanToShopping={handleAddPlanToShopping}
+          />
+        ) : activeTab === 'shopping' ? (
           <ShoppingListView
             items={shoppingList}
             onToggleItem={toggleShoppingItem}
@@ -284,6 +328,35 @@ export const App: React.FC = () => {
             }}
             onGoToDiscover={() => handleSelectTab('discover')}
           />
+        ) : (
+          <SettingsView
+            goals={goals}
+            onUpdateGoals={(next) => {
+              updateGoals(next);
+              showToast('Tagesziele gespeichert');
+            }}
+            colorScheme={colorScheme}
+            onChangeColorScheme={(scheme) => {
+              setColorScheme(scheme);
+              showToast(`Farbschema: ${SCHEME_LABELS[scheme]}`);
+            }}
+            appearanceMode={appearanceMode}
+            onChangeAppearanceMode={(mode) => {
+              setAppearanceMode(mode);
+              const label = mode === 'dark' ? 'Dunkel' : mode === 'light' ? 'Hell' : 'System';
+              showToast(`Darstellung: ${label}`);
+            }}
+            fontScale={fontScale}
+            onChangeFontScale={(scale) => {
+              setFontScale(scale);
+              showToast(scale === 'large' ? 'Schriftgröße: Extra groß' : 'Schriftgröße: Normal');
+            }}
+            installPromptEvent={installPromptEvent}
+            onInstallApp={() => void handleInstallApp()}
+            onExportBackup={exportBackup}
+            onImportBackup={importBackup}
+            onNotify={showToast}
+          />
         )}
       </main>
 
@@ -301,21 +374,6 @@ export const App: React.FC = () => {
           }}
         />
       )}
-
-      <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        fontScale={fontScale}
-        onChangeFontScale={(scale) => {
-          setFontScale(scale);
-          showToast(scale === 'large' ? 'Schriftgröße: Extra groß' : 'Schriftgröße: Normal');
-        }}
-        installPromptEvent={installPromptEvent}
-        onInstallApp={() => void handleInstallApp()}
-        onExportBackup={exportBackup}
-        onImportBackup={importBackup}
-        onNotify={showToast}
-      />
 
       <Toast message={toastMessage} />
 
