@@ -8,10 +8,12 @@ import {
   DEFAULT_DAILY_GOALS,
   DEFAULT_QUICK_EXTRAS,
   FontScale,
+  LoggedMeal,
   QuickExtraPreset,
   Recipe,
   RecipeCategory,
   ShoppingItem,
+  StoredMealPlan,
   SupermarketCategory,
 } from '../types/recipe';
 import { getTodayKey } from '../utils/dates';
@@ -24,6 +26,7 @@ const STORAGE_KEYS = {
   favorites: 'frisch-und-stark:favorites:v1',
   shoppingList: 'frisch-und-stark:shopping-list:v1',
   quickExtras: 'frisch-und-stark:quick-extras:v1',
+  mealPlan: 'frisch-und-stark:meal-plan:v1',
   fontScale: 'frisch-und-stark:font-scale:v1',
   colorScheme: 'frisch-und-stark:color-scheme:v1',
   appearanceMode: 'frisch-und-stark:appearance-mode:v1',
@@ -40,6 +43,10 @@ export function useAppState() {
   const [quickExtras, setQuickExtras] = useLocalStorage<QuickExtraPreset[]>(
     STORAGE_KEYS.quickExtras,
     DEFAULT_QUICK_EXTRAS
+  );
+  const [mealPlan, setMealPlan] = useLocalStorage<StoredMealPlan | null>(
+    STORAGE_KEYS.mealPlan,
+    null
   );
   const [fontScale, setFontScale] = useLocalStorage<FontScale>(STORAGE_KEYS.fontScale, 'normal');
   const [colorScheme, setColorScheme] = useLocalStorage<ColorScheme>(
@@ -139,15 +146,43 @@ export function useAppState() {
   );
 
   const removeLoggedMeal = useCallback(
-    (dateKey: string, mealId: string) => {
+    (dateKey: string, mealId: string): { meal: LoggedMeal; index: number } | null => {
+      const existing = dayLogs[dateKey];
+      if (!existing) return null;
+      const index = existing.meals.findIndex((m) => m.id === mealId);
+      if (index < 0) return null;
+      const removed = existing.meals[index];
+
       setDayLogs((prev) => {
-        const existing = prev[dateKey];
-        if (!existing) return prev;
+        const current = prev[dateKey];
+        if (!current) return prev;
         return {
           ...prev,
           [dateKey]: {
-            ...existing,
-            meals: existing.meals.filter((meal) => meal.id !== mealId),
+            ...current,
+            meals: current.meals.filter((meal) => meal.id !== mealId),
+          },
+        };
+      });
+
+      return { meal: removed, index };
+    },
+    [dayLogs, setDayLogs]
+  );
+
+  const restoreLoggedMeal = useCallback(
+    (dateKey: string, meal: LoggedMeal, index: number) => {
+      setDayLogs((prev) => {
+        const current = prev[dateKey] ?? { date: dateKey, meals: [], waterGlasses: 0 };
+        if (current.meals.some((m) => m.id === meal.id)) return prev;
+        const nextMeals = [...current.meals];
+        const safeIndex = Math.max(0, Math.min(index, nextMeals.length));
+        nextMeals.splice(safeIndex, 0, meal);
+        return {
+          ...prev,
+          [dateKey]: {
+            ...current,
+            meals: nextMeals,
           },
         };
       });
@@ -270,11 +305,22 @@ export function useAppState() {
       favorites,
       shoppingList,
       quickExtras,
+      mealPlan,
       fontScale,
       colorScheme,
       appearanceMode,
     };
-  }, [goals, dayLogs, favorites, shoppingList, quickExtras, fontScale, colorScheme, appearanceMode]);
+  }, [
+    goals,
+    dayLogs,
+    favorites,
+    shoppingList,
+    quickExtras,
+    mealPlan,
+    fontScale,
+    colorScheme,
+    appearanceMode,
+  ]);
 
   const importBackup = useCallback(
     (raw: unknown): boolean => {
@@ -295,6 +341,9 @@ export function useAppState() {
       }
       if (Array.isArray(data.quickExtras)) {
         setQuickExtras(data.quickExtras);
+      }
+      if (data.mealPlan !== undefined) {
+        setMealPlan(data.mealPlan ?? null);
       }
       if (data.fontScale === 'normal' || data.fontScale === 'large') {
         setFontScale(data.fontScale);
@@ -321,6 +370,7 @@ export function useAppState() {
       setFavorites,
       setShoppingList,
       setQuickExtras,
+      setMealPlan,
       setFontScale,
       setColorScheme,
       setAppearanceMode,
@@ -401,6 +451,7 @@ export function useAppState() {
     logRecipeMeal,
     logCustomMeal,
     removeLoggedMeal,
+    restoreLoggedMeal,
     setWaterGlasses,
     favorites,
     toggleFavorite,
@@ -417,6 +468,8 @@ export function useAppState() {
     updateQuickExtra,
     removeQuickExtra,
     resetQuickExtras,
+    mealPlan,
+    setMealPlan,
     fontScale,
     setFontScale,
     colorScheme,

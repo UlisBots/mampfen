@@ -1,9 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Pencil,
+  PlusCircle,
   RotateCcw,
   Trash2,
   Utensils,
@@ -12,6 +15,7 @@ import {
 import {
   DayLog,
   QuickExtraPreset,
+  Recipe,
   RECIPE_CATEGORY_LABELS,
   RecipeCategory,
 } from '../types/recipe';
@@ -27,11 +31,13 @@ interface MealsViewProps {
   selectedDate: string;
   onSelectDate: (dateKey: string) => void;
   getDayLog: (dateKey: string) => DayLog;
+  recipes: Recipe[];
   quickExtras: QuickExtraPreset[];
   onAddQuickExtra: (preset: Omit<QuickExtraPreset, 'id'>) => void;
   onUpdateQuickExtra: (id: string, preset: Omit<QuickExtraPreset, 'id'>) => void;
   onRemoveQuickExtra: (id: string) => void;
   onResetQuickExtras: () => void;
+  onLogRecipe: (recipe: Recipe, servings: number, dateKey: string) => void;
   onLogCustomMeal: (
     entry: {
       title: string;
@@ -51,16 +57,19 @@ export const MealsView: React.FC<MealsViewProps> = ({
   selectedDate,
   onSelectDate,
   getDayLog,
+  recipes,
   quickExtras,
   onAddQuickExtra,
   onUpdateQuickExtra,
   onRemoveQuickExtra,
   onResetQuickExtras,
+  onLogRecipe,
   onLogCustomMeal,
   onRemoveMeal,
   onOpenRecipeById,
   onGoToDiscover,
 }) => {
+  const [showAddForm, setShowAddForm] = useState(false);
   const [managingExtras, setManagingExtras] = useState(false);
   const [editingExtraId, setEditingExtraId] = useState<string | null>(null);
   const [saveAsExtra, setSaveAsExtra] = useState(false);
@@ -100,6 +109,7 @@ export const MealsView: React.FC<MealsViewProps> = ({
     setCustomProtein(String(preset.protein));
     setCustomFiber(String(preset.fiber));
     setSaveAsExtra(true);
+    setShowAddForm(true);
   };
 
   const handleCustomSubmit = (e: React.FormEvent) => {
@@ -120,6 +130,7 @@ export const MealsView: React.FC<MealsViewProps> = ({
       if (saveAsExtra) {
         onAddQuickExtra(payload);
       }
+      setShowAddForm(false);
     }
     resetCustomForm();
   };
@@ -166,7 +177,7 @@ export const MealsView: React.FC<MealsViewProps> = ({
         </div>
       </header>
 
-      {/* 1-Tap Extras (2-column compact grid with multi-line titles!) */}
+      {/* 1. 1-Tap Extras (2-column compact grid with multi-line titles) */}
       <section className="rounded-3xl border border-line bg-surface p-4 shadow-soft">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-bold text-ink-900">Schnelleingabe</h2>
@@ -233,60 +244,95 @@ export const MealsView: React.FC<MealsViewProps> = ({
         </div>
       </section>
 
-      {/* Food Lookup & Custom Entry */}
-      <section className="rounded-3xl border border-line bg-surface p-4 shadow-soft">
-        <form onSubmit={handleCustomSubmit} className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-ink-900">
-              {editingExtraId ? '1-Tap-Extra bearbeiten' : 'Lebensmittel erfassen'}
-            </h2>
-            {editingExtraId && (
-              <button
-                type="button"
-                onClick={resetCustomForm}
-                aria-label="Bearbeitung abbrechen"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 hover:bg-subtle"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          <FoodLookupField
-            title={customTitle}
-            calories={customCalories}
-            protein={customProtein}
-            fiber={customFiber}
-            onChangeTitle={setCustomTitle}
-            onChangeCalories={setCustomCalories}
-            onChangeProtein={setCustomProtein}
-            onChangeFiber={setCustomFiber}
-          />
-
-          {!editingExtraId && (
-            <label className="flex min-h-[42px] cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-subtle/40 px-3 py-2 text-sm font-medium text-ink-900">
-              <input
-                type="checkbox"
-                checked={saveAsExtra}
-                onChange={(e) => setSaveAsExtra(e.target.checked)}
-                className="h-4 w-4 rounded border-line accent-accent"
-              />
-              <span>Auch als 1-Tap-Extra speichern</span>
-            </label>
+      {/* 2. Collapsible Food & Recipe Lookup / Custom Entry */}
+      <section className="overflow-hidden rounded-3xl border border-line bg-surface shadow-soft">
+        <button
+          type="button"
+          onClick={() => {
+            setShowAddForm((prev) => !prev);
+            if (showAddForm && editingExtraId) resetCustomForm();
+          }}
+          className="flex min-h-[54px] w-full items-center justify-between gap-3 bg-accent-soft/65 px-4 py-3 text-left transition-colors hover:bg-accent-soft"
+        >
+          <span className="flex items-center gap-2 text-sm font-bold text-accent-text">
+            <PlusCircle className="h-4 w-4 shrink-0" />
+            <span>
+              {editingExtraId
+                ? '1-Tap-Extra bearbeiten'
+                : 'Lebensmittel oder Rezept erfassen'}
+            </span>
+          </span>
+          {showAddForm ? (
+            <ChevronUp className="h-5 w-5 shrink-0 text-accent-text" />
+          ) : (
+            <ChevronDown className="h-5 w-5 shrink-0 text-accent-text" />
           )}
+        </button>
 
-          <button
-            type="submit"
-            disabled={!customTitle.trim()}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-accent text-base font-bold text-accent-contrast transition-colors hover:bg-accent-hover disabled:opacity-45"
-          >
-            <Check className="h-5 w-5" />
-            <span>{editingExtraId ? '1-Tap-Extra speichern' : 'Zum Tag hinzufügen'}</span>
-          </button>
-        </form>
+        {showAddForm && (
+          <form onSubmit={handleCustomSubmit} className="space-y-3 p-4">
+            {editingExtraId && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-accent-text">
+                  Bearbeitungsmodus für 1-Tap-Extra
+                </span>
+                <button
+                  type="button"
+                  onClick={resetCustomForm}
+                  aria-label="Bearbeitung abbrechen"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-500 hover:bg-subtle"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            <FoodLookupField
+              title={customTitle}
+              calories={customCalories}
+              protein={customProtein}
+              fiber={customFiber}
+              onChangeTitle={setCustomTitle}
+              onChangeCalories={setCustomCalories}
+              onChangeProtein={setCustomProtein}
+              onChangeFiber={setCustomFiber}
+              recipes={editingExtraId ? [] : recipes}
+              onQuickLogRecipe={
+                editingExtraId
+                  ? undefined
+                  : (recipe) => {
+                      onLogRecipe(recipe, 1, selectedDate);
+                      resetCustomForm();
+                      setShowAddForm(false);
+                    }
+              }
+            />
+
+            {!editingExtraId && (
+              <label className="flex min-h-[42px] cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-subtle/40 px-3 py-2 text-sm font-medium text-ink-900">
+                <input
+                  type="checkbox"
+                  checked={saveAsExtra}
+                  onChange={(e) => setSaveAsExtra(e.target.checked)}
+                  className="h-4 w-4 rounded border-line accent-accent"
+                />
+                <span>Auch als 1-Tap-Extra speichern</span>
+              </label>
+            )}
+
+            <button
+              type="submit"
+              disabled={!customTitle.trim()}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-accent text-base font-bold text-accent-contrast transition-colors hover:bg-accent-hover disabled:opacity-45"
+            >
+              <Check className="h-5 w-5" />
+              <span>{editingExtraId ? '1-Tap-Extra speichern' : 'Zum Tag hinzufügen'}</span>
+            </button>
+          </form>
+        )}
       </section>
 
-      {/* Logged Meals List */}
+      {/* 3. Logged Meals List (immediately visible without scrolling past a big form!) */}
       <section className="rounded-3xl border border-line bg-surface p-4 shadow-soft">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-bold text-ink-900">
@@ -304,7 +350,7 @@ export const MealsView: React.FC<MealsViewProps> = ({
               Noch keine Mahlzeiten eingetragen
             </p>
             <p className="mt-1 text-xs text-ink-500">
-              Nutze oben die Schnelleingabe oder wähle ein Rezept.
+              Nutze oben die Schnelleingabe, die Suche oder wähle ein Rezept.
             </p>
             <button
               type="button"

@@ -1,4 +1,4 @@
-import { DailyGoals, Recipe } from '../types/recipe';
+import { DailyGoals, Recipe, StoredMealPlan } from '../types/recipe';
 import { parseDateKey, toDateKey } from './dates';
 
 export interface SuggestedDayPlan {
@@ -151,6 +151,73 @@ export function sumMultiDayTotals(days: SuggestedDayPlan[]) {
     }),
     { calories: 0, protein: 0, fiber: 0 }
   );
+}
+
+export function serializeMultiDayPlan(
+  plan: MultiDayPlan,
+  dayCount: 1 | 4 | 7
+): StoredMealPlan {
+  return {
+    dayCount,
+    startDateKey: plan.startDateKey,
+    days: plan.days.map((d) => ({
+      dateKey: d.dateKey ?? plan.startDateKey,
+      breakfastId: d.breakfast.id,
+      lunchId: d.lunch.id,
+      dinnerId: d.dinner.id,
+      snackId: d.snack.id,
+    })),
+  };
+}
+
+export function hydrateMultiDayPlan(
+  stored: StoredMealPlan | null,
+  recipes: Recipe[]
+): { plan: MultiDayPlan; dayCount: 1 | 4 | 7 } | null {
+  if (!stored || !Array.isArray(stored.days) || stored.days.length === 0) return null;
+  const byId = new Map(recipes.map((r) => [r.id, r]));
+  const days: SuggestedDayPlan[] = [];
+
+  for (const d of stored.days) {
+    const breakfast = byId.get(d.breakfastId);
+    const lunch = byId.get(d.lunchId);
+    const dinner = byId.get(d.dinnerId);
+    const snack = byId.get(d.snackId);
+    if (!breakfast || !lunch || !dinner || !snack) return null;
+    days.push({
+      dateKey: d.dateKey,
+      breakfast,
+      lunch,
+      dinner,
+      snack,
+      totals: {
+        calories:
+          breakfast.nutrition.calories +
+          lunch.nutrition.calories +
+          dinner.nutrition.calories +
+          snack.nutrition.calories,
+        protein:
+          breakfast.nutrition.protein +
+          lunch.nutrition.protein +
+          dinner.nutrition.protein +
+          snack.nutrition.protein,
+        fiber:
+          breakfast.nutrition.fiber +
+          lunch.nutrition.fiber +
+          dinner.nutrition.fiber +
+          snack.nutrition.fiber,
+      },
+    });
+  }
+
+  return {
+    dayCount: stored.dayCount,
+    plan: {
+      startDateKey: stored.startDateKey,
+      days,
+      totals: sumMultiDayTotals(days),
+    },
+  };
 }
 
 export function formatPlanDayHeading(dateKey: string): string {

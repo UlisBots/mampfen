@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { Globe, Loader2, Search, Sparkles } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { BookOpen, Globe, Loader2, Search, Sparkles } from 'lucide-react';
 import { FoodNutritionItem } from '../data/localFoods';
+import { Recipe } from '../types/recipe';
 import {
   calculateScaledNutrition,
   searchLocalFoods,
@@ -16,6 +17,8 @@ interface FoodLookupFieldProps {
   onChangeCalories: (value: string) => void;
   onChangeProtein: (value: string) => void;
   onChangeFiber: (value: string) => void;
+  recipes?: Recipe[];
+  onQuickLogRecipe?: (recipe: Recipe) => void;
   titlePlaceholder?: string;
 }
 
@@ -28,7 +31,9 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
   onChangeCalories,
   onChangeProtein,
   onChangeFiber,
-  titlePlaceholder = 'Produkt suchen…',
+  recipes = [],
+  onQuickLogRecipe,
+  titlePlaceholder = 'Produkt oder Rezept suchen…',
 }) => {
   const [selectedFood, setSelectedFood] = useState<FoodNutritionItem | null>(null);
   const [amount, setAmount] = useState<string>('100');
@@ -38,6 +43,12 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
   const [hasSearchedOnline, setHasSearchedOnline] = useState(false);
 
   const localResults = searchLocalFoods(title);
+
+  const recipeResults = useMemo(() => {
+    const q = title.trim().toLowerCase();
+    if (q.length < 2 || recipes.length === 0) return [];
+    return recipes.filter((r) => r.title.toLowerCase().includes(q)).slice(0, 4);
+  }, [title, recipes]);
 
   useEffect(() => {
     if (!selectedFood) return;
@@ -58,6 +69,22 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
     setOnlineResults([]);
     setOnlineError(null);
     setHasSearchedOnline(false);
+  };
+
+  const handleSelectRecipe = (recipe: Recipe) => {
+    if (onQuickLogRecipe) {
+      onQuickLogRecipe(recipe);
+      setSelectedFood(null);
+      setOnlineResults([]);
+      setOnlineError(null);
+      setHasSearchedOnline(false);
+      return;
+    }
+    setSelectedFood(null);
+    onChangeTitle(recipe.title);
+    onChangeCalories(String(recipe.nutrition.calories));
+    onChangeProtein(String(recipe.nutrition.protein));
+    onChangeFiber(String(recipe.nutrition.fiber));
   };
 
   const handleTitleInput = (value: string) => {
@@ -97,7 +124,7 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
   const showSuggestions =
     !selectedFood &&
     title.trim().length >= 2 &&
-    (localResults.length > 0 || onlineResults.length > 0);
+    (recipeResults.length > 0 || localResults.length > 0 || onlineResults.length > 0);
 
   return (
     <div className="space-y-3">
@@ -110,7 +137,7 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
               value={title}
               onChange={(e) => handleTitleInput(e.target.value)}
               placeholder={titlePlaceholder}
-              aria-label="Produktname suchen oder eingeben"
+              aria-label="Produkt oder Rezept suchen oder eingeben"
               className="min-h-[46px] w-full rounded-xl border border-line bg-subtle/40 pl-9 pr-3 text-sm text-ink-900 placeholder:text-ink-500 focus:border-accent focus:outline-none"
             />
           </div>
@@ -132,16 +159,43 @@ export const FoodLookupField: React.FC<FoodLookupFieldProps> = ({
         </div>
 
         <p className="mt-1 text-[11px] text-ink-500">
-          Offline-Basiswerte sofort · „Suchen“ fragt Open Food Facts live ab.
+          Rezepte & Basiswerte sofort · „Suchen“ fragt Open Food Facts live ab.
         </p>
       </div>
 
       {showSuggestions && (
-        <div className="max-h-56 overflow-y-auto rounded-xl border border-line bg-surface shadow-soft">
+        <div className="max-h-64 overflow-y-auto rounded-xl border border-line bg-surface shadow-soft">
+          {recipeResults.length > 0 && (
+            <div>
+              <div className="flex items-center gap-1.5 bg-subtle px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-ink-700">
+                <BookOpen className="h-3 w-3" />
+                <span>Aus deinen 50 Rezepten (1 Portion)</span>
+              </div>
+              <ul className="divide-y divide-line">
+                {recipeResults.map((recipe) => (
+                  <li key={recipe.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectRecipe(recipe)}
+                      className="flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-accent-soft/60"
+                    >
+                      <span className="truncate text-sm font-semibold text-ink-900">
+                        {recipe.title}
+                      </span>
+                      <span className="shrink-0 text-xs font-semibold text-accent-text tabular-nums">
+                        {recipe.nutrition.calories} kcal · {recipe.nutrition.protein}g P
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {localResults.length > 0 && (
             <div>
               <div className="bg-accent-soft px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-accent-text">
-                Sofort-Treffer (offline)
+                Grundlebensmittel (offline)
               </div>
               <ul className="divide-y divide-line">
                 {localResults.map((item) => (

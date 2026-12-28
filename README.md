@@ -9,23 +9,20 @@ Mobile-first Web-App (PWA) mit React, TypeScript, Vite und Tailwind CSS zur Unte
 ## Funktionen
 
 - **Tagesziel (`Ziel` – Start-Tab):**
-  - Kompakter Header mit Tageswechsel und **4 einheitlichen Fortschrittsbalken** direkt im Blickfeld: Protein, Ballaststoffe, Kalorien und **Wasser** (mit `− / + 1 Glas` direkt am Balken).
-  - **7-Tage-Übersicht** zum schnellen Blättern zwischen den letzten 7 Tagen.
+  - Kompakter Header mit Tageswechsel und direkter *Ziele*-Abkürzung sowie **4 einheitlichen Fortschrittsbalken** direkt im Blickfeld: Protein, Ballaststoffe, Kalorien und **Wasser** (mit `− / + 1 Glas` direkt am Balken).
+  - **7-Tage-Übersicht** mit Umschalter für alle 4 Metriken (*Protein · Ballastst. · kcal · Wasser*).
 - **Mahlzeiten (`Essen`):**
   - Kompakte **2-spaltige 1-Tap-Schnelleingabe** mit mehrzeiligen Produktnamen – selbstständig erweiterbar, bearbeitbar, löschbar und auf Standards zurücksetzbar.
-  - **Hybride Nährwert-Suche (Offline + Open Food Facts API):** Sofortige Offline-Treffer für 28 häufige Grundlebensmittel sowie Live-Abfrage bei Open Food Facts inklusive **Live-Umrechnung** auf die eingegebene Menge (g/ml).
-  - Tagesprotokoll aller erfassten Mahlzeiten mit Direktlink zum jeweiligen Rezept.
+  - Einklappbare **hybride Suche (50 App-Rezepte + 28 Offline-Grundlebensmittel + Open Food Facts API)** inklusive **Live-Umrechnung** auf die eingegebene Menge (g/ml).
+  - Sofort sichtbares Tagesprotokoll mit Direktlink zum Rezept und **„Rückgängig“**-Aktion im Toast beim Entfernen.
 - **Rezepte entdecken (`Rezepte`) & Kochmodus:**
-  - 50 kuratierte, nährwertgeprüfte Rezepte (12 Frühstücke, 26 Hauptgerichte, 12 Snacks) direkt über die Suche erreichbar.
-  - Filter-Reihenfolge `Favoriten → Frühstück → Hauptgericht → Snack → Alle` mit **Smart Default** (öffnet bei vorhandenen Favoriten direkt auf *Favoriten*, bei Neukunden ohne Favoriten auf *Alle*).
-  - Ausklappbarer **1 / 4 / 7-Tage-Planer mit Startdatum** inkl. Tausch-Funktion pro Tag und 1-Tap-Übernahme auf die Einkaufsliste.
-  - Rezeptdetail mit Portionsrechner (1–4), Vorkoch-Tipps sowie **Schritt-für-Schritt-Kochmodus** mit großer Schrift, automatischem **Koch-Timer** und **Screen Wake Lock**.
+  - 50 kuratierte, nährwertgeprüfte Rezepte (12 Frühstücke, 26 Hauptgerichte, 12 Snacks) direkt über Suche, Filter-Reihenfolge `Favoriten → Frühstück → Hauptgericht → Snack → Alle` (mit **Smart Default**) und kompakt einklappbare *Zeit- & Sortierfilter*.
+  - Ausklappbarer, **dauerhaft gespeicherter 1 / 4 / 7-Tage-Planer** (`localStorage`) mit Startdatum, Tausch-Funktion pro Tag, 1-Tap-Buchen einzelner geplanter Mahlzeiten und 1-Tap-Übernahme auf die Einkaufsliste.
+  - Rezeptdetail mit Portionsrechner (1–4), **Heute/Gestern**-Wahl beim Buchen, Vorkoch-Tipps sowie **Schritt-für-Schritt-Kochmodus** mit großer Schrift, automatischem **Koch-Timer** und **Screen Wake Lock**.
 - **Einkaufsliste (`Einkauf`):**
-  - Gruppiert nach 5 Supermarkt-Kategorien mit automatischer Mengensummierung und Checkbox-Abhaken.
-  - Einklappbare **2-spaltige Schnell-Auswahl aus 30 Standardprodukten** per 1-Tap sowie manuelle Artikelerfassung.
+  - **Content First:** Die nach 5 Supermarkt-Kategorien gruppierte Einkaufsliste steht direkt oben unter einer kompakten 2-Button-Leiste (*Eigener Artikel* & *30 Standards*, beide einklappbar) mit automatischer Mengensummierung und Checkbox-Abhaken.
 - **Einstellungen (`Mehr`):**
-  - **3 reduzierte, gedeckte Farbschemas** ohne Signalfarben (*Salbei & Stein*, *Sand & Espresso*, *Schiefer & Nebel*).
-  - Unabhängiger **Darstellungsmodus** (*Hell / Dunkel / System*), Schriftgröße (**Normal `A`** / **Extra groß `A+`**), editierbare Tagesziele, PWA-Installationshilfe und lokale **JSON-Datensicherung** (Export & Import).
+  - **Persönliche Tagesziele** direkt oben (mit Änderungs-Status), **3 reduzierte Farbschemas** ohne Signalfarben (*Salbei & Stein*, *Sand & Espresso*, *Schiefer & Nebel*), unabhängiger **Darstellungsmodus** (*Hell / Dunkel / System*), Schriftgröße (**Normal `A`** / **Extra groß `A+`**), PWA-Installationshilfe, lokale **JSON-Datensicherung** (inkl. Wochenplan) und Richtwert-Hinweis.
 
 ---
 

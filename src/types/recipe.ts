@@ -95,6 +95,20 @@ export const DEFAULT_QUICK_EXTRAS: QuickExtraPreset[] = [
 
 export type FontScale = 'normal' | 'large';
 
+export interface StoredPlanDay {
+  dateKey: string;
+  breakfastId: string;
+  lunchId: string;
+  dinnerId: string;
+  snackId: string;
+}
+
+export interface StoredMealPlan {
+  dayCount: 1 | 4 | 7;
+  startDateKey: string;
+  days: StoredPlanDay[];
+}
+
 export interface AppBackupData {
   version: 1;
   exportedAt: string;
@@ -103,6 +117,7 @@ export interface AppBackupData {
   favorites: string[];
   shoppingList: ShoppingItem[];
   quickExtras?: QuickExtraPreset[];
+  mealPlan?: StoredMealPlan | null;
   fontScale: FontScale;
   colorScheme?: ColorScheme;
   appearanceMode?: AppearanceMode;

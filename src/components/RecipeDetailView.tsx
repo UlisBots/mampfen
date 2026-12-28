@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CalendarClock,
@@ -9,15 +9,17 @@ import {
   Utensils,
 } from 'lucide-react';
 import { Recipe } from '../types/recipe';
+import { formatFriendlyDate, getTodayKey, toDateKey } from '../utils/dates';
 import { formatAmount } from '../utils/quantities';
 import { RecipeCardVisual } from './RecipeCardVisual';
 
 interface RecipeDetailViewProps {
   recipe: Recipe;
   isFavorite: boolean;
+  defaultLogDate: string;
   onBack: () => void;
   onToggleFavorite: () => void;
-  onLogEaten: (servings: number) => void;
+  onLogEaten: (servings: number, dateKey: string) => void;
   onAddToShoppingList: (servings: number) => void;
   onStartCooking: (servings: number) => void;
 }
@@ -25,18 +27,27 @@ interface RecipeDetailViewProps {
 export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
   recipe,
   isFavorite,
+  defaultLogDate,
   onBack,
   onToggleFavorite,
   onLogEaten,
   onAddToShoppingList,
   onStartCooking,
 }) => {
+  const todayKey = getTodayKey();
+  const yesterdayKey = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return toDateKey(d);
+  }, []);
+
   const [servings, setServings] = useState<number>(1);
+  const [logDateKey, setLogDateKey] = useState<string>(defaultLogDate);
   const [justLogged, setJustLogged] = useState(false);
   const [justAddedShopping, setJustAddedShopping] = useState(false);
 
   const handleLog = () => {
-    onLogEaten(servings);
+    onLogEaten(servings, logDateKey);
     setJustLogged(true);
     window.setTimeout(() => setJustLogged(false), 1800);
   };
@@ -46,6 +57,13 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
     setJustAddedShopping(true);
     window.setTimeout(() => setJustAddedShopping(false), 1800);
   };
+
+  const dateLabel =
+    logDateKey === todayKey
+      ? 'Heute'
+      : logDateKey === yesterdayKey
+      ? 'Gestern'
+      : formatFriendlyDate(logDateKey);
 
   return (
     <div className="space-y-4 pb-28">
@@ -126,15 +144,36 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
             </p>
           </div>
 
-          {/* Servings Selector (1–4) */}
-          <div className="rounded-2xl border border-line bg-subtle/40 p-3.5">
-            <div className="flex items-center justify-between">
+          {/* Servings Selector (1–4) + Heute/Gestern Toggle */}
+          <div className="space-y-3 rounded-2xl border border-line bg-subtle/40 p-3.5">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-bold text-ink-900">Portionen</span>
-              <span className="text-xs font-medium text-ink-500">
-                {servings === 1 ? '1 Portion' : `${servings} Portionen`}
-              </span>
+              <div className="flex items-center gap-1 rounded-xl bg-surface p-0.5 border border-line">
+                <button
+                  type="button"
+                  onClick={() => setLogDateKey(todayKey)}
+                  className={`min-h-[30px] rounded-lg px-2.5 text-xs font-bold transition-colors ${
+                    logDateKey === todayKey
+                      ? 'bg-accent text-accent-contrast'
+                      : 'text-ink-500 hover:text-ink-900'
+                  }`}
+                >
+                  Heute
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLogDateKey(yesterdayKey)}
+                  className={`min-h-[30px] rounded-lg px-2.5 text-xs font-bold transition-colors ${
+                    logDateKey === yesterdayKey
+                      ? 'bg-accent text-accent-contrast'
+                      : 'text-ink-500 hover:text-ink-900'
+                  }`}
+                >
+                  Gestern
+                </button>
+              </div>
             </div>
-            <div className="mt-2.5 grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 gap-2">
               {[1, 2, 3, 4].map((count) => {
                 const active = servings === count;
                 return (
@@ -165,8 +204,8 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
               {justLogged ? <Check className="h-4 w-4" /> : <Utensils className="h-4 w-4" />}
               <span>
                 {justLogged
-                  ? 'Im Tagesziel eingetragen!'
-                  : `Heute gegessen (${servings} Port.)`}
+                  ? `Für ${dateLabel} eingetragen!`
+                  : `${dateLabel} gegessen (${servings} Port.)`}
               </span>
             </button>
 

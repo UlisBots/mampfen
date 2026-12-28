@@ -1,11 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   Droplets,
   Minus,
   Plus,
+  SlidersHorizontal,
   Utensils,
 } from 'lucide-react';
 import { DailyGoals, DayLog } from '../types/recipe';
@@ -17,6 +17,8 @@ import {
   getTodayKey,
 } from '../utils/dates';
 
+type HistoryMetric = 'protein' | 'fiber' | 'calories' | 'water';
+
 interface DailyGoalViewProps {
   selectedDate: string;
   onSelectDate: (dateKey: string) => void;
@@ -24,7 +26,7 @@ interface DailyGoalViewProps {
   getDayLog: (dateKey: string) => DayLog;
   onSetWaterGlasses: (dateKey: string, count: number) => void;
   onGoToMeals: () => void;
-  onGoToDiscover: () => void;
+  onGoToSettings: () => void;
 }
 
 interface ProgressRowProps {
@@ -36,7 +38,6 @@ interface ProgressRowProps {
   barColor: string;
   softBg: string;
   accentText: string;
-  rightSlot?: React.ReactNode;
 }
 
 const ProgressRow: React.FC<ProgressRowProps> = ({
@@ -48,7 +49,6 @@ const ProgressRow: React.FC<ProgressRowProps> = ({
   barColor,
   softBg,
   accentText,
-  rightSlot,
 }) => {
   const clampedWidth = Math.min(100, Math.max(0, ratio));
 
@@ -71,14 +71,18 @@ const ProgressRow: React.FC<ProgressRowProps> = ({
 
       <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink-700">
         <span>{remainingText}</span>
-        <div className="flex items-center gap-2">
-          <span className="font-semibold tabular-nums">{ratio} %</span>
-          {rightSlot}
-        </div>
+        <span className="font-semibold tabular-nums">{ratio} %</span>
       </div>
     </div>
   );
 };
+
+const HISTORY_METRICS: Array<{ id: HistoryMetric; label: string }> = [
+  { id: 'protein', label: 'Protein' },
+  { id: 'fiber', label: 'Ballastst.' },
+  { id: 'calories', label: 'kcal' },
+  { id: 'water', label: 'Wasser' },
+];
 
 export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
   selectedDate,
@@ -87,8 +91,10 @@ export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
   getDayLog,
   onSetWaterGlasses,
   onGoToMeals,
-  onGoToDiscover,
+  onGoToSettings,
 }) => {
+  const [historyMetric, setHistoryMetric] = useState<HistoryMetric>('protein');
+
   const last7Days = useMemo(() => getLast7DateKeys(), []);
   const todayKey = getTodayKey();
   const activeIndex = last7Days.indexOf(selectedDate);
@@ -109,15 +115,55 @@ export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
     return last7Days.map((dateKey) => {
       const log = getDayLog(dateKey);
       const protein = log.meals.reduce((sum, m) => sum + m.protein, 0);
-      const proteinPct = Math.min(100, Math.round((protein / Math.max(1, goals.protein)) * 100));
+      const fiber = log.meals.reduce((sum, m) => sum + m.fiber, 0);
+      const calories = log.meals.reduce((sum, m) => sum + m.calories, 0);
+      const water = log.waterGlasses;
+
+      let pct = 0;
+      let reached = false;
+      let shortValue = '';
+      let barClass = 'bg-accent';
+
+      switch (historyMetric) {
+        case 'protein':
+          pct = Math.min(100, Math.round((protein / Math.max(1, goals.protein)) * 100));
+          reached = protein >= goals.protein;
+          shortValue = `${protein}g`;
+          barClass = reached ? 'bg-accent' : 'bg-accent/65';
+          break;
+        case 'fiber':
+          pct = Math.min(100, Math.round((fiber / Math.max(1, goals.fiber)) * 100));
+          reached = fiber >= goals.fiber;
+          shortValue = `${fiber}g`;
+          barClass = reached ? 'bg-warm' : 'bg-warm/65';
+          break;
+        case 'calories':
+          pct = Math.min(100, Math.round((calories / Math.max(1, goals.calories)) * 100));
+          reached = calories > 0 && calories <= goals.calories;
+          shortValue = calories >= 1000 ? `${(calories / 1000).toFixed(1)}k` : `${calories}`;
+          barClass = calories > goals.calories ? 'bg-clay' : 'bg-ink-700';
+          break;
+        case 'water':
+          pct = Math.min(100, Math.round((water / Math.max(1, goals.waterGlasses)) * 100));
+          reached = water >= goals.waterGlasses;
+          shortValue = `${water} Gl.`;
+          barClass = reached ? 'bg-water' : 'bg-water/65';
+          break;
+      }
+
       return {
         dateKey,
-        protein,
-        proteinPct,
-        hasEntries: log.meals.length > 0 || log.waterGlasses > 0,
+        pct,
+        shortValue,
+        barClass,
+        hasValue:
+          (historyMetric === 'protein' && protein > 0) ||
+          (historyMetric === 'fiber' && fiber > 0) ||
+          (historyMetric === 'calories' && calories > 0) ||
+          (historyMetric === 'water' && water > 0),
       };
     });
-  }, [last7Days, getDayLog, goals.protein]);
+  }, [last7Days, getDayLog, goals, historyMetric]);
 
   const goPrevDay = () => {
     if (activeIndex > 0) onSelectDate(last7Days[activeIndex - 1]);
@@ -148,17 +194,28 @@ export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
     <div className="space-y-4 pb-28">
       {/* Compact, low-height header */}
       <header className="flex items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-3.5 py-2.5 shadow-soft">
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold tracking-tight text-ink-900">Tagesziel</h1>
-          {selectedDate !== todayKey && (
-            <button
-              type="button"
-              onClick={() => onSelectDate(todayKey)}
-              className="text-xs font-semibold text-accent-text underline underline-offset-2"
-            >
-              Zurück zu heute
-            </button>
-          )}
+        <div className="flex min-w-0 items-center gap-2">
+          <div>
+            <h1 className="text-lg font-bold tracking-tight text-ink-900">Tagesziel</h1>
+            {selectedDate !== todayKey && (
+              <button
+                type="button"
+                onClick={() => onSelectDate(todayKey)}
+                className="text-xs font-semibold text-accent-text underline underline-offset-2"
+              >
+                Zurück zu heute
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onGoToSettings}
+            aria-label="Tagesziele in Einstellungen anpassen"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-subtle/60 px-2 text-xs font-semibold text-ink-700 hover:bg-accent-soft hover:text-accent-text"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span>Ziele</span>
+          </button>
         </div>
 
         <div className="flex items-center gap-1 rounded-xl bg-subtle/80 p-1">
@@ -171,7 +228,7 @@ export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <span className="min-w-[82px] px-1 text-center text-sm font-bold text-ink-900">
+          <span className="min-w-[78px] px-1 text-center text-sm font-bold text-ink-900">
             {formatFriendlyDate(selectedDate)}
           </span>
           <button
@@ -289,42 +346,49 @@ export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
         </div>
       </section>
 
-      {/* Subtle Quick Action Bar (links to Mahlzeiten / Rezepte) */}
-      <section className="grid grid-cols-2 gap-2.5">
+      {/* Subtle First-Entry Hint ONLY when 0 meals logged */}
+      {activeLog.meals.length === 0 && (
         <button
           type="button"
           onClick={onGoToMeals}
-          className="flex min-h-[50px] items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-3.5 text-sm font-bold text-ink-900 shadow-soft transition-colors hover:bg-subtle/60"
+          className="flex min-h-[46px] w-full items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-4 text-left text-sm font-semibold text-ink-700 shadow-soft hover:bg-subtle/60"
         >
-          <Utensils className="h-4 w-4 text-accent-text" />
-          <span>
-            {activeLog.meals.length === 0
-              ? 'Mahlzeit erfassen'
-              : `Mahlzeiten (${activeLog.meals.length})`}
+          <span className="flex items-center gap-2">
+            <Utensils className="h-4 w-4 text-accent-text" />
+            <span>Noch keine Mahlzeit für {formatFriendlyDate(selectedDate).toLowerCase()}</span>
           </span>
+          <span className="text-xs font-bold text-accent-text">Eintragen →</span>
         </button>
+      )}
 
-        <button
-          type="button"
-          onClick={onGoToDiscover}
-          className="flex min-h-[50px] items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-3.5 text-sm font-bold text-ink-900 shadow-soft transition-colors hover:bg-subtle/60"
-        >
-          <BookOpen className="h-4 w-4 text-accent-text" />
-          <span>Rezepte ansehen</span>
-        </button>
-      </section>
-
-      {/* 7-Day History Overview */}
+      {/* 7-Day History Overview with 4-Metric Toggle */}
       <section className="rounded-3xl border border-line bg-surface p-4 shadow-soft">
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-bold text-ink-900">7-Tage-Übersicht</h2>
-          <span className="text-xs text-ink-500">Protein-Fortschritt</span>
+          <div className="flex gap-1 rounded-xl bg-subtle/70 p-0.5">
+            {HISTORY_METRICS.map((m) => {
+              const active = historyMetric === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setHistoryMetric(m.id)}
+                  className={`min-h-[30px] rounded-lg px-2 text-[11px] font-bold transition-colors ${
+                    active
+                      ? 'bg-surface text-ink-900 shadow-sm'
+                      : 'text-ink-500 hover:text-ink-900'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="mt-3.5 grid grid-cols-7 gap-1.5">
           {weeklyStats.map((day) => {
             const isSelected = day.dateKey === selectedDate;
-            const reached = day.protein >= goals.protein;
             return (
               <button
                 key={day.dateKey}
@@ -341,10 +405,8 @@ export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
                 </span>
                 <div className="my-1.5 flex h-12 w-3 items-end overflow-hidden rounded-full bg-line/70">
                   <div
-                    className={`w-full rounded-full transition-all ${
-                      reached ? 'bg-accent' : 'bg-accent/65'
-                    }`}
-                    style={{ height: `${Math.max(day.proteinPct, day.hasEntries ? 12 : 0)}%` }}
+                    className={`w-full rounded-full transition-all ${day.barClass}`}
+                    style={{ height: `${Math.max(day.pct, day.hasValue ? 12 : 0)}%` }}
                   />
                 </div>
                 <span
@@ -354,7 +416,9 @@ export const DailyGoalView: React.FC<DailyGoalViewProps> = ({
                 >
                   {formatDayNumber(day.dateKey)}
                 </span>
-                <span className="text-[10px] font-medium text-ink-500">{day.protein}g</span>
+                <span className="text-[10px] font-medium text-ink-500 tabular-nums">
+                  {day.shortValue}
+                </span>
               </button>
             );
           })}

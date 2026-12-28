@@ -1,5 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
+import {
+  Check,
+  ListChecks,
+  Plus,
+  ShoppingBasket,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { STANDARD_PRODUCTS } from '../data/standardProducts';
 import {
   ShoppingItem,
@@ -8,6 +15,8 @@ import {
   SupermarketCategory,
 } from '../types/recipe';
 import { formatAmount } from '../utils/quantities';
+
+type ShoppingPanel = 'none' | 'custom' | 'standards';
 
 interface ShoppingListViewProps {
   items: ShoppingItem[];
@@ -36,7 +45,7 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
   const [newName, setNewName] = useState('');
   const [newAmount, setNewAmount] = useState('');
   const [newCategory, setNewCategory] = useState<SupermarketCategory>('obst_gemuese');
-  const [showStandards, setShowStandards] = useState(false);
+  const [activePanel, setActivePanel] = useState<ShoppingPanel>('none');
   const [stdCategory, setStdCategory] = useState<'alle' | SupermarketCategory>('alle');
 
   const openCount = useMemo(() => items.filter((i) => !i.checked).length, [items]);
@@ -75,6 +84,10 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
     return groups;
   }, [items]);
 
+  const togglePanel = (panel: ShoppingPanel) => {
+    setActivePanel((current) => (current === panel ? 'none' : panel));
+  };
+
   const handleAddCustom = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
@@ -84,7 +97,7 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
   };
 
   return (
-    <div className="space-y-4 pb-28">
+    <div className="space-y-3.5 pb-28">
       {/* Compact Header */}
       <header className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-soft">
         <div>
@@ -106,159 +119,173 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
         )}
       </header>
 
-      {/* Collapsible 30 Standard Products Quick-Pick (2-column grid) */}
-      <section className="overflow-hidden rounded-3xl border border-line bg-surface shadow-soft">
+      {/* Compact 2-Button Add Bar (Progressive Disclosure -> List stays at top!) */}
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
-          onClick={() => setShowStandards((prev) => !prev)}
-          className="flex min-h-[54px] w-full items-center justify-between gap-3 bg-accent-soft/70 px-4 py-3 text-left transition-colors hover:bg-accent-soft"
+          onClick={() => togglePanel('custom')}
+          aria-expanded={activePanel === 'custom'}
+          className={`flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border px-3 text-sm font-bold transition-colors ${
+            activePanel === 'custom'
+              ? 'border-accent bg-accent text-accent-contrast'
+              : 'border-line bg-surface text-ink-900 shadow-soft hover:bg-subtle/70'
+          }`}
         >
-          <div>
-            <div className="text-sm font-bold text-accent-text">
-              Schnell-Auswahl: 30 Standards
-            </div>
-            <div className="text-xs text-ink-700">
-              Per 1-Tap direkt auf deine Einkaufsliste setzen
-            </div>
-          </div>
-          {showStandards ? (
-            <ChevronUp className="h-5 w-5 shrink-0 text-accent-text" />
-          ) : (
-            <ChevronDown className="h-5 w-5 shrink-0 text-accent-text" />
-          )}
+          {activePanel === 'custom' ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+          <span>Eigener Artikel</span>
         </button>
 
-        {showStandards && (
-          <div className="space-y-3 p-4">
-            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        <button
+          type="button"
+          onClick={() => togglePanel('standards')}
+          aria-expanded={activePanel === 'standards'}
+          className={`flex min-h-[46px] items-center justify-center gap-1.5 rounded-2xl border px-3 text-sm font-bold transition-colors ${
+            activePanel === 'standards'
+              ? 'border-accent bg-accent text-accent-contrast'
+              : 'border-line bg-surface text-ink-900 shadow-soft hover:bg-subtle/70'
+          }`}
+        >
+          {activePanel === 'standards' ? (
+            <X className="h-4 w-4" />
+          ) : (
+            <ListChecks className="h-4 w-4 text-accent-text" />
+          )}
+          <span>30 Standards</span>
+        </button>
+      </div>
+
+      {/* Expandable Manual Add Form */}
+      {activePanel === 'custom' && (
+        <form
+          onSubmit={handleAddCustom}
+          className="space-y-2.5 rounded-3xl border border-accent/40 bg-surface p-4 shadow-soft"
+        >
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <input
+              type="text"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="z. B. Mineralwasser"
+              aria-label="Artikelname"
+              className="min-h-[46px] rounded-xl border border-line bg-subtle/40 px-3.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-accent focus:outline-none sm:col-span-2"
+            />
+            <input
+              type="text"
+              value={newAmount}
+              onChange={(e) => setNewAmount(e.target.value)}
+              placeholder="Menge (optional)"
+              aria-label="Menge"
+              className="min-h-[46px] rounded-xl border border-line bg-subtle/40 px-3.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <select
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value as SupermarketCategory)}
+              aria-label="Supermarkt-Kategorie"
+              className="h-12 flex-1 rounded-xl border border-line bg-subtle/40 px-3.5 text-sm font-medium text-ink-900 focus:border-accent focus:outline-none"
+            >
+              {SUPERMARKET_CATEGORY_ORDER.map((cat) => (
+                <option key={cat} value={cat}>
+                  {SUPERMARKET_CATEGORY_LABELS[cat]}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="submit"
+              disabled={!newName.trim()}
+              className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover disabled:opacity-45"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Hinzufügen</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Expandable 30 Standard Products Quick-Pick (2-column grid) */}
+      {activePanel === 'standards' && (
+        <section className="space-y-3 rounded-3xl border border-accent/40 bg-surface p-4 shadow-soft">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setStdCategory('alle')}
+              className={`min-h-[36px] shrink-0 rounded-xl px-3 text-xs font-bold ${
+                stdCategory === 'alle'
+                  ? 'bg-accent text-accent-contrast'
+                  : 'bg-subtle text-ink-700 hover:bg-line'
+              }`}
+            >
+              Alle (30)
+            </button>
+            {SUPERMARKET_CATEGORY_ORDER.map((cat) => (
               <button
+                key={cat}
                 type="button"
-                onClick={() => setStdCategory('alle')}
+                onClick={() => setStdCategory(cat)}
                 className={`min-h-[36px] shrink-0 rounded-xl px-3 text-xs font-bold ${
-                  stdCategory === 'alle'
+                  stdCategory === cat
                     ? 'bg-accent text-accent-contrast'
                     : 'bg-subtle text-ink-700 hover:bg-line'
                 }`}
               >
-                Alle (30)
+                {SUPERMARKET_CATEGORY_LABELS[cat].split(',')[0].split('&')[0].trim()}
               </button>
-              {SUPERMARKET_CATEGORY_ORDER.map((cat) => (
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            {visibleStandards.map((prod) => {
+              const alreadyOnList = openNamesLower.has(prod.name.trim().toLowerCase());
+              return (
                 <button
-                  key={cat}
+                  key={prod.id}
                   type="button"
-                  onClick={() => setStdCategory(cat)}
-                  className={`min-h-[36px] shrink-0 rounded-xl px-3 text-xs font-bold ${
-                    stdCategory === cat
-                      ? 'bg-accent text-accent-contrast'
-                      : 'bg-subtle text-ink-700 hover:bg-line'
+                  onClick={() =>
+                    onAddStandardItem(prod.name, prod.amount, prod.unit, prod.category)
+                  }
+                  className={`flex min-h-[52px] items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-left transition-colors ${
+                    alreadyOnList
+                      ? 'border-accent bg-accent-soft text-accent-text'
+                      : 'border-line bg-subtle/40 text-ink-900 hover:bg-subtle'
                   }`}
                 >
-                  {SUPERMARKET_CATEGORY_LABELS[cat].split(',')[0].split('&')[0].trim()}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              {visibleStandards.map((prod) => {
-                const alreadyOnList = openNamesLower.has(prod.name.trim().toLowerCase());
-                return (
-                  <button
-                    key={prod.id}
-                    type="button"
-                    onClick={() =>
-                      onAddStandardItem(prod.name, prod.amount, prod.unit, prod.category)
-                    }
-                    className={`flex min-h-[52px] items-center justify-between gap-2 rounded-2xl border px-3 py-2 text-left transition-colors ${
+                  <div className="min-w-0">
+                    <div className="line-clamp-2 text-xs font-bold leading-snug">{prod.name}</div>
+                    <div className="mt-0.5 text-[11px] text-ink-500">
+                      +{formatAmount(prod.amount, prod.unit)}
+                    </div>
+                  </div>
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
                       alreadyOnList
-                        ? 'border-accent bg-accent-soft text-accent-text'
-                        : 'border-line bg-subtle/40 text-ink-900 hover:bg-subtle'
+                        ? 'bg-accent text-accent-contrast'
+                        : 'border border-line bg-surface text-accent-text'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="line-clamp-2 text-xs font-bold leading-snug">{prod.name}</div>
-                      <div className="mt-0.5 text-[11px] text-ink-500">
-                        +{formatAmount(prod.amount, prod.unit)}
-                      </div>
-                    </div>
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                        alreadyOnList
-                          ? 'bg-accent text-accent-contrast'
-                          : 'border border-line bg-surface text-accent-text'
-                      }`}
-                    >
-                      {alreadyOnList ? (
-                        <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                      ) : (
-                        <Plus className="h-3.5 w-3.5" />
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    {alreadyOnList ? (
+                      <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                    ) : (
+                      <Plus className="h-3.5 w-3.5" />
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* Manual Add Form */}
-      <form
-        onSubmit={handleAddCustom}
-        className="space-y-2.5 rounded-3xl border border-line bg-surface p-4 shadow-soft"
-      >
-        <h2 className="text-sm font-bold text-ink-900">Eigenen Artikel ergänzen</h2>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <input
-            type="text"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            placeholder="z. B. Mineralwasser"
-            aria-label="Artikelname"
-            className="min-h-[46px] rounded-xl border border-line bg-subtle/40 px-3.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-accent focus:outline-none sm:col-span-2"
-          />
-          <input
-            type="text"
-            value={newAmount}
-            onChange={(e) => setNewAmount(e.target.value)}
-            placeholder="Menge (optional)"
-            aria-label="Menge"
-            className="min-h-[46px] rounded-xl border border-line bg-subtle/40 px-3.5 text-sm text-ink-900 placeholder:text-ink-500 focus:border-accent focus:outline-none"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <select
-            value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value as SupermarketCategory)}
-            aria-label="Supermarkt-Kategorie"
-            className="h-12 flex-1 rounded-xl border border-line bg-subtle/40 px-3.5 text-sm font-medium text-ink-900 focus:border-accent focus:outline-none"
-          >
-            {SUPERMARKET_CATEGORY_ORDER.map((cat) => (
-              <option key={cat} value={cat}>
-                {SUPERMARKET_CATEGORY_LABELS[cat]}
-              </option>
-            ))}
-          </select>
-
-          <button
-            type="submit"
-            disabled={!newName.trim()}
-            className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl bg-accent px-5 text-sm font-bold text-accent-contrast hover:bg-accent-hover disabled:opacity-45"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Hinzufügen</span>
-          </button>
-        </div>
-      </form>
-
-      {/* Empty State or Grouped List */}
+      {/* Content First: Actual Shopping List Immediately Visible! */}
       {items.length === 0 ? (
         <div className="rounded-3xl border border-line bg-surface px-6 py-9 text-center shadow-soft">
           <ShoppingBasket className="mx-auto h-9 w-9 text-ink-500" />
           <h2 className="mt-3 text-base font-bold text-ink-900">Deine Einkaufsliste ist leer</h2>
           <p className="mt-1 text-sm text-ink-500">
-            Nutze oben die 30 Standards oder übernimm Zutaten direkt aus einem Rezept bzw.
-            Tagesplan.
+            Nutze oben „30 Standards“ / „Eigener Artikel“ oder übernimm Zutaten direkt aus einem
+            Rezept bzw. Wochenplan.
           </p>
           <button
             type="button"
@@ -269,7 +296,7 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
           </button>
         </div>
       ) : (
-        <div className="space-y-3.5">
+        <div className="space-y-3">
           {SUPERMARKET_CATEGORY_ORDER.map((category) => {
             const catItems = groupedItems[category];
             if (catItems.length === 0) return null;

@@ -1,11 +1,21 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpDown, Clock, Heart, Search, X } from 'lucide-react';
+import {
+  ArrowUpDown,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Heart,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import {
   DailyGoals,
   DiscoverCategoryFilter,
   MaxTimeFilter,
   Recipe,
   SortOption,
+  StoredMealPlan,
 } from '../types/recipe';
 import { DailySuggestionCard } from './DailySuggestionCard';
 import { RecipeCardVisual } from './RecipeCardVisual';
@@ -14,26 +24,39 @@ interface DiscoverViewProps {
   recipes: Recipe[];
   goals: DailyGoals;
   favorites: string[];
+  storedPlan: StoredMealPlan | null;
+  onSavePlan: (plan: StoredMealPlan) => void;
   onToggleFavorite: (recipeId: string) => void;
   onSelectRecipe: (recipe: Recipe) => void;
+  onLogPlannedRecipe: (recipe: Recipe, dateKey: string) => void;
   onAddPlanToShopping: (recipes: Recipe[], dayCount: number) => void;
 }
+
+const SORT_LABELS: Record<SortOption, string> = {
+  protein: 'Protein ↓',
+  fiber: 'Ballastst. ↓',
+  time: 'Zeit ↑',
+  calories: 'kcal ↑',
+};
 
 export const DiscoverView: React.FC<DiscoverViewProps> = ({
   recipes,
   goals,
   favorites,
+  storedPlan,
+  onSavePlan,
   onToggleFavorite,
   onSelectRecipe,
+  onLogPlannedRecipe,
   onAddPlanToShopping,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  // Smart default: open on Favoriten if at least 1 favorite exists, otherwise Alle
   const [categoryFilter, setCategoryFilter] = useState<DiscoverCategoryFilter>(() =>
     favorites.length > 0 ? 'favoriten' : 'alle'
   );
   const [maxTime, setMaxTime] = useState<MaxTimeFilter>('alle');
   const [sortBy, setSortBy] = useState<SortOption>('protein');
+  const [showFilters, setShowFilters] = useState(false);
 
   const counts = useMemo(() => {
     return {
@@ -85,7 +108,6 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
     });
   }, [recipes, favorites, categoryFilter, maxTime, sortBy, searchQuery]);
 
-  // Order: Favoriten (left) -> Frühstück -> Hauptgericht -> Snack -> Alle (right)
   const categoryButtons: Array<{ id: DiscoverCategoryFilter; label: string; count: number }> = [
     { id: 'favoriten', label: 'Favoriten', count: counts.favoriten },
     { id: 'fruehstueck', label: 'Frühstück', count: counts.fruehstueck },
@@ -102,8 +124,8 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   ];
 
   return (
-    <div className="space-y-4 pb-28">
-      {/* Reduced Search Header (no hero banner) */}
+    <div className="space-y-3.5 pb-28">
+      {/* Reduced Search Header */}
       <header className="relative">
         <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-500" />
         <input
@@ -112,14 +134,14 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Rezept oder Zutat suchen…"
           aria-label="Rezept oder Zutat suchen"
-          className="min-h-[50px] w-full rounded-2xl border border-line bg-surface pl-12 pr-12 text-base text-ink-900 placeholder:text-ink-500 shadow-soft focus:border-accent focus:outline-none"
+          className="min-h-[48px] w-full rounded-2xl border border-line bg-surface pl-11 pr-11 text-base text-ink-900 placeholder:text-ink-500 shadow-soft focus:border-accent focus:outline-none"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
             aria-label="Suche leeren"
-            className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-ink-500 hover:bg-subtle"
+            className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl text-ink-500 hover:bg-subtle"
           >
             <X className="h-5 w-5" />
           </button>
@@ -127,8 +149,8 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
       </header>
 
       {/* Category Filter Pills (Favoriten first, Alle last) */}
-      <section aria-label="Kategorien" className="space-y-3">
-        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <section aria-label="Kategorien" className="space-y-2.5">
+        <div className="flex gap-2 overflow-x-auto pb-0.5 no-scrollbar">
           {categoryButtons.map((btn) => {
             const active = categoryFilter === btn.id;
             return (
@@ -136,18 +158,14 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 key={btn.id}
                 type="button"
                 onClick={() => setCategoryFilter(btn.id)}
-                className={`flex min-h-[46px] shrink-0 items-center gap-1.5 rounded-2xl border px-3.5 py-2 text-sm font-semibold transition-colors ${
+                className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-2xl border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
                   active
                     ? 'border-accent bg-accent text-accent-contrast shadow-sm'
                     : 'border-line bg-surface text-ink-900 hover:bg-subtle/70'
                 }`}
               >
                 {btn.id === 'favoriten' && (
-                  <Heart
-                    className={`h-4 w-4 ${
-                      active ? 'fill-current' : 'text-clay'
-                    }`}
-                  />
+                  <Heart className={`h-4 w-4 ${active ? 'fill-current' : 'text-clay'}`} />
                 )}
                 <span>{btn.label}</span>
                 <span
@@ -162,88 +180,117 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           })}
         </div>
 
-        {/* Multi-Day Meal Plan Idea */}
+        {/* Persisted Multi-Day Meal Plan Card */}
         <DailySuggestionCard
           recipes={recipes}
           goals={goals}
+          storedPlan={storedPlan}
+          onSavePlan={onSavePlan}
           onSelectRecipe={onSelectRecipe}
+          onLogPlannedRecipe={onLogPlannedRecipe}
           onAddPlanToShopping={onAddPlanToShopping}
         />
 
-        {/* Time & Sort Controls */}
-        <div className="grid grid-cols-1 gap-3 rounded-2xl border border-line bg-surface p-3.5 shadow-soft sm:grid-cols-2">
-          <div>
-            <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-500">
-              <Clock className="h-3.5 w-3.5 text-accent-text" />
-              <span>Zubereitungszeit</span>
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {timeOptions.map((opt) => {
-                const active = maxTime === opt.value;
-                return (
-                  <button
-                    key={String(opt.value)}
-                    type="button"
-                    onClick={() => setMaxTime(opt.value)}
-                    className={`min-h-[42px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                      active
-                        ? 'bg-accent-soft text-accent-text ring-1 ring-accent'
-                        : 'bg-subtle/60 text-ink-700 hover:bg-subtle'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        {/* Compact Collapsible Filter & Sort Bar (Content First!) */}
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <p className="text-xs font-semibold text-ink-700">
+            {filteredRecipes.length === 1
+              ? '1 Rezept'
+              : `${filteredRecipes.length} Rezepte`}
+          </p>
 
-          <div className="flex flex-col justify-between">
-            <label
-              htmlFor="sort-select"
-              className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-500"
+          <div className="flex items-center gap-2">
+            {(categoryFilter !== 'alle' || maxTime !== 'alle' || searchQuery) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCategoryFilter('alle');
+                  setMaxTime('alle');
+                  setSearchQuery('');
+                }}
+                className="min-h-[36px] rounded-xl px-2 text-xs font-bold text-accent-text hover:bg-accent-soft"
+              >
+                Alle
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowFilters((prev) => !prev)}
+              aria-expanded={showFilters}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
+                showFilters || maxTime !== 'alle'
+                  ? 'border-accent bg-accent-soft text-accent-text'
+                  : 'border-line bg-surface text-ink-700 hover:bg-subtle/70'
+              }`}
             >
-              <ArrowUpDown className="h-3.5 w-3.5 text-accent-text" />
-              <span>Sortierung</span>
-            </label>
-            <select
-              id="sort-select"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="h-12 w-full rounded-xl border border-line bg-subtle/50 px-3.5 text-sm font-semibold text-ink-900 focus:border-accent focus:outline-none"
-            >
-              <option value="protein">Meistes Protein / Portion</option>
-              <option value="fiber">Meiste Ballaststoffe / Portion</option>
-              <option value="time">Kürzeste Zubereitungszeit</option>
-              <option value="calories">Wenigste Kalorien / Portion</option>
-            </select>
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>
+                {SORT_LABELS[sortBy]}
+                {maxTime !== 'alle' ? ` · ≤${maxTime}m` : ''}
+              </span>
+              {showFilters ? (
+                <ChevronUp className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" />
+              )}
+            </button>
           </div>
         </div>
+
+        {showFilters && (
+          <div className="grid grid-cols-1 gap-3 rounded-2xl border border-line bg-surface p-3.5 shadow-soft sm:grid-cols-2">
+            <div>
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-500">
+                <Clock className="h-3.5 w-3.5 text-accent-text" />
+                <span>Zubereitungszeit</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {timeOptions.map((opt) => {
+                  const active = maxTime === opt.value;
+                  return (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      onClick={() => setMaxTime(opt.value)}
+                      className={`min-h-[42px] rounded-xl px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        active
+                          ? 'bg-accent-soft text-accent-text ring-1 ring-accent'
+                          : 'bg-subtle/60 text-ink-700 hover:bg-subtle'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between">
+              <label
+                htmlFor="sort-select"
+                className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-500"
+              >
+                <ArrowUpDown className="h-3.5 w-3.5 text-accent-text" />
+                <span>Sortierung</span>
+              </label>
+              <select
+                id="sort-select"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                className="h-12 w-full rounded-xl border border-line bg-subtle/50 px-3.5 text-sm font-semibold text-ink-900 focus:border-accent focus:outline-none"
+              >
+                <option value="protein">Meistes Protein / Portion</option>
+                <option value="fiber">Meiste Ballaststoffe / Portion</option>
+                <option value="time">Kürzeste Zubereitungszeit</option>
+                <option value="calories">Wenigste Kalorien / Portion</option>
+              </select>
+            </div>
+          </div>
+        )}
       </section>
 
-      {/* Result Count */}
-      <div className="flex items-center justify-between px-1">
-        <p className="text-sm font-semibold text-ink-700">
-          {filteredRecipes.length === 1
-            ? '1 passendes Rezept'
-            : `${filteredRecipes.length} passende Rezepte`}
-        </p>
-        {(categoryFilter !== 'alle' || maxTime !== 'alle' || searchQuery) && (
-          <button
-            type="button"
-            onClick={() => {
-              setCategoryFilter('alle');
-              setMaxTime('alle');
-              setSearchQuery('');
-            }}
-            className="min-h-[36px] rounded-xl px-2.5 text-xs font-bold text-accent-text underline underline-offset-4 hover:bg-accent-soft"
-          >
-            Alle anzeigen
-          </button>
-        )}
-      </div>
-
-      {/* Recipe List */}
+      {/* Recipe List (immediately visible above the fold!) */}
       {filteredRecipes.length === 0 ? (
         <div className="rounded-3xl border border-line bg-surface px-6 py-8 text-center shadow-soft">
           <p className="text-base font-bold text-ink-900">
@@ -311,7 +358,6 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   </h2>
                   <p className="mt-1 text-sm text-ink-700 line-clamp-2">{recipe.subtitle}</p>
 
-                  {/* Nutrition Badges */}
                   <div className="mt-3.5 grid grid-cols-3 gap-2">
                     <div className="rounded-xl bg-accent-soft px-2 py-1.5 text-center">
                       <div className="text-sm font-bold text-accent-text tabular-nums">

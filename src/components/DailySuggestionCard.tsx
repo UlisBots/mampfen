@@ -1,26 +1,32 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
   ChevronDown,
   ChevronUp,
+  Plus,
   RefreshCw,
   ShoppingBasket,
   Sparkles,
 } from 'lucide-react';
-import { DailyGoals, Recipe } from '../types/recipe';
+import { DailyGoals, Recipe, StoredMealPlan } from '../types/recipe';
 import { getTodayKey } from '../utils/dates';
 import {
   formatPlanDayHeading,
   generateDailySuggestion,
   generateMultiDayPlan,
+  hydrateMultiDayPlan,
   MultiDayPlan,
+  serializeMultiDayPlan,
   sumMultiDayTotals,
 } from '../utils/mealPlan';
 
 interface DailySuggestionCardProps {
   recipes: Recipe[];
   goals: DailyGoals;
+  storedPlan: StoredMealPlan | null;
+  onSavePlan: (plan: StoredMealPlan) => void;
   onSelectRecipe: (recipe: Recipe) => void;
+  onLogPlannedRecipe: (recipe: Recipe, dateKey: string) => void;
   onAddPlanToShopping: (recipes: Recipe[], dayCount: number) => void;
 }
 
@@ -29,15 +35,33 @@ const DAY_COUNTS: Array<1 | 4 | 7> = [1, 4, 7];
 export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
   recipes,
   goals,
+  storedPlan,
+  onSavePlan,
   onSelectRecipe,
+  onLogPlannedRecipe,
   onAddPlanToShopping,
 }) => {
   const [expanded, setExpanded] = useState(false);
-  const [dayCount, setDayCount] = useState<1 | 4 | 7>(1);
-  const [startDateKey, setStartDateKey] = useState<string>(() => getTodayKey());
-  const [plan, setPlan] = useState<MultiDayPlan>(() =>
+
+  const hydrated = useMemo(
+    () => hydrateMultiDayPlan(storedPlan, recipes),
+    [storedPlan, recipes]
+  );
+
+  const [fallbackPlan] = useState<MultiDayPlan>(() =>
     generateMultiDayPlan(recipes, goals, getTodayKey(), 1)
   );
+
+  // Persist initial generated plan once if none exists yet
+  useEffect(() => {
+    if (!hydrated && fallbackPlan.days.length > 0) {
+      onSavePlan(serializeMultiDayPlan(fallbackPlan, 1));
+    }
+  }, [hydrated, fallbackPlan, onSavePlan]);
+
+  const plan = hydrated?.plan ?? fallbackPlan;
+  const dayCount: 1 | 4 | 7 = hydrated?.dayCount ?? 1;
+  const startDateKey = plan.startDateKey;
 
   const avgDaily = useMemo(() => {
     const count = Math.max(1, plan.days.length);
@@ -49,14 +73,14 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
   }, [plan]);
 
   const handleChangeDayCount = (nextCount: 1 | 4 | 7) => {
-    setDayCount(nextCount);
-    setPlan(generateMultiDayPlan(recipes, goals, startDateKey, nextCount));
+    const next = generateMultiDayPlan(recipes, goals, startDateKey, nextCount);
+    onSavePlan(serializeMultiDayPlan(next, nextCount));
   };
 
   const handleChangeStartDate = (nextDate: string) => {
     if (!nextDate) return;
-    setStartDateKey(nextDate);
-    setPlan(generateMultiDayPlan(recipes, goals, nextDate, dayCount));
+    const next = generateMultiDayPlan(recipes, goals, nextDate, dayCount);
+    onSavePlan(serializeMultiDayPlan(next, dayCount));
   };
 
   const handleRerollAll = () => {
@@ -66,7 +90,8 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
       d.dinner.id,
       d.snack.id,
     ]);
-    setPlan(generateMultiDayPlan(recipes, goals, startDateKey, dayCount, prevIds));
+    const next = generateMultiDayPlan(recipes, goals, startDateKey, dayCount, prevIds);
+    onSavePlan(serializeMultiDayPlan(next, dayCount));
   };
 
   const handleRerollDay = (dayIndex: number) => {
@@ -81,11 +106,12 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
     const replacement = generateDailySuggestion(recipes, goals, avoidIds, targetDay.dateKey);
     if (!replacement) return;
     const nextDays = plan.days.map((d, idx) => (idx === dayIndex ? replacement : d));
-    setPlan({
+    const next: MultiDayPlan = {
       startDateKey: plan.startDateKey,
       days: nextDays,
       totals: sumMultiDayTotals(nextDays),
-    });
+    };
+    onSavePlan(serializeMultiDayPlan(next, dayCount));
   };
 
   const handleAddWholePlanToShopping = () => {
@@ -96,23 +122,25 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
   if (plan.days.length === 0) return null;
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-line bg-surface shadow-soft">
+    <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-soft">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className="flex min-h-[56px] w-full items-center justify-between gap-3 bg-accent-soft/75 px-4 py-3 text-left transition-colors hover:bg-accent-soft"
+        className="flex min-h-[50px] w-full items-center justify-between gap-3 bg-accent-soft/70 px-3.5 py-2.5 text-left transition-colors hover:bg-accent-soft"
       >
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-contrast">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-contrast">
             <Sparkles className="h-4 w-4" />
           </div>
-          <div>
-            <div className="text-sm font-bold text-accent-text">
-              {dayCount === 1 ? 'Tagesplan-Idee & Einkauf' : `${dayCount}-Tage-Planer & Einkauf`}
+          <div className="min-w-0">
+            <div className="truncate text-sm font-bold text-accent-text">
+              {dayCount === 1
+                ? 'Tagesplan-Idee (gespeichert)'
+                : `${dayCount}-Tage-Plan (${formatPlanDayHeading(startDateKey)})`}
             </div>
-            <div className="text-xs text-ink-700 tabular-nums">
-              Ø {avgDaily.protein} g Protein · {avgDaily.fiber} g Ballastst. ·{' '}
-              {avgDaily.calories.toLocaleString('de-DE')} kcal/Tag
+            <div className="truncate text-xs text-ink-700 tabular-nums">
+              Ø {avgDaily.protein}g P · {avgDaily.fiber}g B ·{' '}
+              {avgDaily.calories.toLocaleString('de-DE')} kcal
             </div>
           </div>
         </div>
@@ -168,6 +196,7 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
 
           <div className="space-y-3">
             {plan.days.map((day, idx) => {
+              const dayDateKey = day.dateKey ?? getTodayKey();
               const slots: Array<{ label: string; recipe: Recipe }> = [
                 { label: 'Frühstück', recipe: day.breakfast },
                 { label: 'Mittag', recipe: day.lunch },
@@ -176,13 +205,13 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
               ];
               return (
                 <div
-                  key={`${day.dateKey}-${idx}`}
+                  key={`${dayDateKey}-${idx}`}
                   className="overflow-hidden rounded-2xl border border-line bg-subtle/35"
                 >
                   <div className="flex items-center justify-between gap-2 border-b border-line bg-surface px-3.5 py-2">
                     <div>
                       <span className="text-sm font-bold text-ink-900">
-                        {day.dateKey ? formatPlanDayHeading(day.dateKey) : `Tag ${idx + 1}`}
+                        {formatPlanDayHeading(dayDateKey)}
                       </span>
                       <span className="ml-2 text-xs font-semibold text-accent-text tabular-nums">
                         {day.totals.protein}g P · {day.totals.fiber}g B ·{' '}
@@ -204,11 +233,11 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
 
                   <ul className="divide-y divide-line">
                     {slots.map(({ label, recipe }) => (
-                      <li key={`${idx}-${label}`}>
+                      <li key={`${idx}-${label}`} className="flex items-center gap-1 pr-2">
                         <button
                           type="button"
                           onClick={() => onSelectRecipe(recipe)}
-                          className="flex min-h-[48px] w-full items-center justify-between gap-3 px-3.5 py-2 text-left hover:bg-accent-soft/50"
+                          className="flex min-h-[48px] min-w-0 flex-1 items-center justify-between gap-3 px-3.5 py-2 text-left hover:bg-accent-soft/50"
                         >
                           <div className="min-w-0">
                             <div className="text-[10px] font-bold uppercase tracking-wide text-ink-500">
@@ -222,6 +251,16 @@ export const DailySuggestionCard: React.FC<DailySuggestionCardProps> = ({
                             <div className="text-accent-text">{recipe.nutrition.protein} g P</div>
                             <div>{recipe.nutrition.calories} kcal</div>
                           </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onLogPlannedRecipe(recipe, dayDateKey)}
+                          aria-label={`${recipe.title} als gegessen eintragen`}
+                          title="Als gegessen eintragen"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-accent-text hover:bg-accent hover:text-accent-contrast"
+                        >
+                          <Plus className="h-4 w-4" />
                         </button>
                       </li>
                     ))}

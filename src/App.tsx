@@ -7,11 +7,11 @@ import { MealsView } from './components/MealsView';
 import { RecipeDetailView } from './components/RecipeDetailView';
 import { SettingsView } from './components/SettingsView';
 import { ShoppingListView } from './components/ShoppingListView';
-import { Toast } from './components/Toast';
+import { Toast, ToastState } from './components/Toast';
 import { RECIPES } from './data/recipes';
 import { useAppState } from './hooks/useAppState';
 import { ActiveTab, ColorScheme, Recipe, RecipeCategory } from './types/recipe';
-import { getTodayKey } from './utils/dates';
+import { formatFriendlyDate, getTodayKey } from './utils/dates';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -38,6 +38,7 @@ export const App: React.FC = () => {
     logRecipeMeal,
     logCustomMeal,
     removeLoggedMeal,
+    restoreLoggedMeal,
     setWaterGlasses,
     favorites,
     toggleFavorite,
@@ -54,6 +55,8 @@ export const App: React.FC = () => {
     updateQuickExtra,
     removeQuickExtra,
     resetQuickExtras,
+    mealPlan,
+    setMealPlan,
     fontScale,
     setFontScale,
     colorScheme,
@@ -64,7 +67,6 @@ export const App: React.FC = () => {
     importBackup,
   } = useAppState();
 
-  // Tagesziel is the central start tab
   const [activeTab, setActiveTab] = useState<ActiveTab>('daily');
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayKey());
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
@@ -74,25 +76,33 @@ export const App: React.FC = () => {
   const [installPromptEvent, setInstallPromptEvent] = useState<BeforeInstallPromptEvent | null>(
     null
   );
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
-  const showToast = useCallback((message: string) => {
-    setToastMessage(message);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastMessage(null);
-    }, 2800);
-  }, []);
+  const showToast = useCallback(
+    (
+      message: string,
+      options?: { actionLabel?: string; onAction?: () => void; durationMs?: number }
+    ) => {
+      setToast({
+        message,
+        actionLabel: options?.actionLabel,
+        onAction: options?.onAction,
+      });
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+      }, options?.durationMs ?? 2800);
+    },
+    []
+  );
 
-  // Apply accessible font scale preference
   useEffect(() => {
     document.documentElement.style.fontSize = fontScale === 'large' ? '18px' : '16px';
   }, [fontScale]);
 
-  // Apply reduced color scheme & light/dark/system mode
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -117,7 +127,6 @@ export const App: React.FC = () => {
     return undefined;
   }, [colorScheme, appearanceMode]);
 
-  // Listen for native PWA install prompt
   useEffect(() => {
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -129,7 +138,6 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Handle smartphone browser Back gesture cleanly for recipe detail & cooking mode
   useEffect(() => {
     const handlePopState = () => {
       if (cookingState) {
@@ -191,11 +199,11 @@ export const App: React.FC = () => {
     setCookingState({ recipe, servings });
   };
 
-  const handleLogRecipe = (recipe: Recipe, servings: number) => {
-    const targetDate = activeTab === 'daily' || activeTab === 'meals' ? selectedDate : getTodayKey();
-    logRecipeMeal(recipe, servings, targetDate);
+  const handleLogRecipe = (recipe: Recipe, servings: number, dateKey: string = selectedDate) => {
+    logRecipeMeal(recipe, servings, dateKey);
     const proteinTotal = Math.round(recipe.nutrition.protein * servings);
-    showToast(`Eingetragen: ${recipe.title} (+${proteinTotal} g Protein)`);
+    const dayPrefix = dateKey === getTodayKey() ? '' : `${formatFriendlyDate(dateKey)}: `;
+    showToast(`${dayPrefix}${recipe.title} (+${proteinTotal} g Protein)`);
   };
 
   const handleLogCustomMeal = (
@@ -210,6 +218,19 @@ export const App: React.FC = () => {
   ) => {
     logCustomMeal(entry, dateKey);
     showToast(`Eingetragen: ${entry.title}`);
+  };
+
+  const handleRemoveMealWithUndo = (dateKey: string, mealId: string) => {
+    const removed = removeLoggedMeal(dateKey, mealId);
+    if (!removed) return;
+    showToast(`Entfernt: ${removed.meal.title}`, {
+      actionLabel: 'Rückgängig',
+      durationMs: 4500,
+      onAction: () => {
+        restoreLoggedMeal(dateKey, removed.meal, removed.index);
+        showToast(`Wiederhergestellt: ${removed.meal.title}`);
+      },
+    });
   };
 
   const handleAddToShopping = (recipe: Recipe, servings: number) => {
@@ -250,9 +271,10 @@ export const App: React.FC = () => {
           <RecipeDetailView
             recipe={selectedRecipe}
             isFavorite={favorites.includes(selectedRecipe.id)}
+            defaultLogDate={selectedDate}
             onBack={() => setSelectedRecipeId(null)}
             onToggleFavorite={() => toggleFavorite(selectedRecipe.id)}
-            onLogEaten={(servings) => handleLogRecipe(selectedRecipe, servings)}
+            onLogEaten={(servings, dateKey) => handleLogRecipe(selectedRecipe, servings, dateKey)}
             onAddToShoppingList={(servings) => handleAddToShopping(selectedRecipe, servings)}
             onStartCooking={(servings) => handleStartCooking(selectedRecipe, servings)}
           />
@@ -264,13 +286,14 @@ export const App: React.FC = () => {
             getDayLog={getDayLog}
             onSetWaterGlasses={setWaterGlasses}
             onGoToMeals={() => handleSelectTab('meals')}
-            onGoToDiscover={() => handleSelectTab('discover')}
+            onGoToSettings={() => handleSelectTab('settings')}
           />
         ) : activeTab === 'meals' ? (
           <MealsView
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
             getDayLog={getDayLog}
+            recipes={RECIPES}
             quickExtras={quickExtras}
             onAddQuickExtra={(preset) => {
               addQuickExtra(preset);
@@ -288,11 +311,9 @@ export const App: React.FC = () => {
               resetQuickExtras();
               showToast('Standard-Extras wiederhergestellt');
             }}
+            onLogRecipe={(recipe, servings, dateKey) => handleLogRecipe(recipe, servings, dateKey)}
             onLogCustomMeal={handleLogCustomMeal}
-            onRemoveMeal={(dateKey, mealId) => {
-              removeLoggedMeal(dateKey, mealId);
-              showToast('Mahlzeit entfernt');
-            }}
+            onRemoveMeal={handleRemoveMealWithUndo}
             onOpenRecipeById={handleOpenRecipeById}
             onGoToDiscover={() => handleSelectTab('discover')}
           />
@@ -301,8 +322,11 @@ export const App: React.FC = () => {
             recipes={RECIPES}
             goals={goals}
             favorites={favorites}
+            storedPlan={mealPlan}
+            onSavePlan={setMealPlan}
             onToggleFavorite={toggleFavorite}
             onSelectRecipe={handleSelectRecipe}
+            onLogPlannedRecipe={(recipe, dateKey) => handleLogRecipe(recipe, 1, dateKey)}
             onAddPlanToShopping={handleAddPlanToShopping}
           />
         ) : activeTab === 'shopping' ? (
@@ -366,7 +390,7 @@ export const App: React.FC = () => {
           servings={cookingState.servings}
           onClose={() => setCookingState(null)}
           onCompleteAndLog={() => {
-            handleLogRecipe(cookingState.recipe, cookingState.servings);
+            handleLogRecipe(cookingState.recipe, cookingState.servings, getTodayKey());
             setCookingState(null);
             setSelectedRecipeId(null);
             setActiveTab('daily');
@@ -375,7 +399,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      <Toast message={toastMessage} />
+      <Toast toast={toast} />
 
       <BottomNav
         activeTab={activeTab}

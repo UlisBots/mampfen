@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Download,
@@ -97,6 +97,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setDraftGoals(goals);
+  }, [goals]);
+
+  const hasUnsavedGoals =
+    draftGoals.calories !== goals.calories ||
+    draftGoals.protein !== goals.protein ||
+    draftGoals.fiber !== goals.fiber ||
+    draftGoals.waterGlasses !== goals.waterGlasses;
+
   const handleSaveGoals = (e: React.FormEvent) => {
     e.preventDefault();
     onUpdateGoals(draftGoals);
@@ -128,9 +138,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       const parsed = JSON.parse(text);
       const ok = onImportBackup(parsed);
       if (ok) {
-        if (parsed.goals) {
-          setDraftGoals(parsed.goals);
-        }
         onNotify('Datensicherung erfolgreich wiederhergestellt');
       } else {
         setImportError('Die gewählte Datei ist keine gültige Sicherung dieser App.');
@@ -150,6 +157,101 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <header className="rounded-2xl border border-line bg-surface px-4 py-3 shadow-soft">
         <h1 className="text-lg font-bold tracking-tight text-ink-900">Einstellungen</h1>
       </header>
+
+      {/* Personal Daily Goals (moved to top for direct access from Tagesziel) */}
+      <form
+        onSubmit={handleSaveGoals}
+        className="space-y-3.5 rounded-3xl border border-line bg-surface p-4 shadow-soft"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-base font-bold text-ink-900">
+            <Target className="h-5 w-5 text-accent-text" />
+            <span>Persönliche Tagesziele</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleResetGoals}
+            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-accent-text hover:bg-accent-soft"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Standard</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="block">
+            <span className="text-xs font-semibold text-ink-700">Kalorien (kcal)</span>
+            <input
+              type="number"
+              min={800}
+              max={4000}
+              step={50}
+              value={draftGoals.calories}
+              onChange={(e) =>
+                setDraftGoals((prev) => ({ ...prev, calories: Number(e.target.value) || 0 }))
+              }
+              className="mt-1 min-h-[46px] w-full rounded-xl border border-line bg-subtle/50 px-3 text-base font-bold text-ink-900 focus:border-accent focus:outline-none"
+            />
+          </label>
+
+          <label className="block">
+            <span className="text-xs font-semibold text-ink-700">Protein (g)</span>
+            <input
+              type="number"
+              min={30}
+              max={250}
+              step={5}
+              value={draftGoals.protein}
+              onChange={(e) =>
+                setDraftGoals((prev) => ({ ...prev, protein: Number(e.target.value) || 0 }))
+              }
+              className="mt-1 min-h-[46px] w-full rounded-xl border border-line bg-subtle/50 px-3 text-base font-bold text-ink-900 focus:border-accent focus:outline-none"
+            />
+          </label>
+
+          <label className="block">
+            <span className="text-xs font-semibold text-ink-700">Ballaststoffe (g)</span>
+            <input
+              type="number"
+              min={10}
+              max={80}
+              step={1}
+              value={draftGoals.fiber}
+              onChange={(e) =>
+                setDraftGoals((prev) => ({ ...prev, fiber: Number(e.target.value) || 0 }))
+              }
+              className="mt-1 min-h-[46px] w-full rounded-xl border border-line bg-subtle/50 px-3 text-base font-bold text-ink-900 focus:border-accent focus:outline-none"
+            />
+          </label>
+
+          <label className="block">
+            <span className="text-xs font-semibold text-ink-700">Wasser (Gläser à 250 ml)</span>
+            <input
+              type="number"
+              min={4}
+              max={16}
+              step={1}
+              value={draftGoals.waterGlasses}
+              onChange={(e) =>
+                setDraftGoals((prev) => ({
+                  ...prev,
+                  waterGlasses: Number(e.target.value) || 8,
+                }))
+              }
+              className="mt-1 min-h-[46px] w-full rounded-xl border border-line bg-subtle/50 px-3 text-base font-bold text-ink-900 focus:border-accent focus:outline-none"
+            />
+          </label>
+        </div>
+
+        <button
+          type="submit"
+          disabled={!hasUnsavedGoals}
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-accent text-sm font-bold text-accent-contrast hover:bg-accent-hover disabled:opacity-45"
+        >
+          <Check className="h-4 w-4" />
+          <span>{hasUnsavedGoals ? 'Änderungen speichern' : 'Tagesziele aktuell'}</span>
+        </button>
+      </form>
 
       {/* Appearance: 3 Reduced Color Schemes + Dark Mode */}
       <section className="space-y-4 rounded-3xl border border-line bg-surface p-4 shadow-soft">
@@ -255,100 +357,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </section>
 
-      {/* Personal Daily Goals */}
-      <form
-        onSubmit={handleSaveGoals}
-        className="space-y-3.5 rounded-3xl border border-line bg-surface p-4 shadow-soft"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-base font-bold text-ink-900">
-            <Target className="h-5 w-5 text-accent-text" />
-            <span>Persönliche Tagesziele</span>
-          </div>
-          <button
-            type="button"
-            onClick={handleResetGoals}
-            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-accent-text hover:bg-accent-soft"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Standard</span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-2.5">
-          <label className="block">
-            <span className="text-xs font-semibold text-ink-700">Kalorien (kcal)</span>
-            <input
-              type="number"
-              min={800}
-              max={4000}
-              step={50}
-              value={draftGoals.calories}
-              onChange={(e) =>
-                setDraftGoals((prev) => ({ ...prev, calories: Number(e.target.value) || 0 }))
-              }
-              className="mt-1 min-h-[46px] w-full rounded-xl border border-line bg-subtle/50 px-3 text-base font-bold text-ink-900 focus:border-accent focus:outline-none"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-xs font-semibold text-ink-700">Protein (g)</span>
-            <input
-              type="number"
-              min={30}
-              max={250}
-              step={5}
-              value={draftGoals.protein}
-              onChange={(e) =>
-                setDraftGoals((prev) => ({ ...prev, protein: Number(e.target.value) || 0 }))
-              }
-              className="mt-1 min-h-[46px] w-full rounded-xl border border-line bg-subtle/50 px-3 text-base font-bold text-ink-900 focus:border-accent focus:outline-none"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-xs font-semibold text-ink-700">Ballaststoffe (g)</span>
-            <input
-              type="number"
-              min={10}
-              max={80}
-              step={1}
-              value={draftGoals.fiber}
-              onChange={(e) =>
-                setDraftGoals((prev) => ({ ...prev, fiber: Number(e.target.value) || 0 }))
-              }
-              className="mt-1 min-h-[46px] w-full rounded-xl border border-line bg-subtle/50 px-3 text-base font-bold text-ink-900 focus:border-accent focus:outline-none"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-xs font-semibold text-ink-700">Wasser (Gläser à 250 ml)</span>
-            <input
-              type="number"
-              min={4}
-              max={16}
-              step={1}
-              value={draftGoals.waterGlasses}
-              onChange={(e) =>
-                setDraftGoals((prev) => ({
-                  ...prev,
-                  waterGlasses: Number(e.target.value) || 8,
-                }))
-              }
-              className="mt-1 min-h-[46px] w-full rounded-xl border border-line bg-subtle/50 px-3 text-base font-bold text-ink-900 focus:border-accent focus:outline-none"
-            />
-          </label>
-        </div>
-
-        <button
-          type="submit"
-          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-accent text-sm font-bold text-accent-contrast hover:bg-accent-hover"
-        >
-          <Check className="h-4 w-4" />
-          <span>Tagesziele speichern</span>
-        </button>
-      </form>
-
       {/* PWA Install Guide */}
       <section className="rounded-3xl border border-line bg-surface p-4 shadow-soft">
         <div className="flex items-center gap-2 text-base font-bold text-ink-900">
@@ -388,7 +396,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <h2 className="text-base font-bold text-ink-900">Datensicherung (lokal)</h2>
         <p className="mt-1 text-xs text-ink-500">
           Alle Daten bleiben privat auf deinem Gerät. Sichere oder übertrage Ziele, Favoriten,
-          Verlauf, 1-Tap-Extras und Einstellungen jederzeit als JSON-Datei.
+          Verlauf, Wochenplan, 1-Tap-Extras und Einstellungen jederzeit als JSON-Datei.
         </p>
 
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -422,6 +430,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <p className="mt-2 text-xs font-semibold text-clay">{importError}</p>
         )}
       </section>
+
+      {/* Subtle Informational Disclaimer for Broader Customer Base */}
+      <p className="px-2 pt-1 text-center text-xs leading-relaxed text-ink-500">
+        Alle Nährwerte und Tagesziele sind Richtwerte zur allgemeinen Orientierung und ersetzen
+        keine ärztliche oder medizinische Ernährungsberatung.
+      </p>
     </div>
   );
 };
